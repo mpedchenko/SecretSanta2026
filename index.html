@@ -20,6 +20,7 @@
 <meta property="og:locale" content="uk_UA">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mpedchenko.github.io/-SecretSanta2026/og.jpg">
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
@@ -343,6 +344,10 @@ const fmtDate = v => { v = String(v ?? ''); if (/^\d{4}-\d{2}-\d{2}T/.test(v)) {
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
 
 let code = (new URLSearchParams(location.search).get('t') || '').toUpperCase() || store.get(KEY);
+/* ключ Telegram з кнопки в боті: з ним реєстрація одразу вмикає сповіщення */
+let TG = new URLSearchParams(location.search).get('tg') || store.get('santa_tg') || '';
+if (TG) store.set('santa_tg', TG);
+addEventListener('load', () => { try { const W = window.Telegram && Telegram.WebApp; if (W && W.initData) { W.ready(); W.expand(); if (W.setHeaderColor) W.setHeaderColor('#4e1517'); if (W.setBackgroundColor) W.setBackgroundColor('#3d080b'); } } catch(e) {} });
 if (code) store.set(KEY, code);
 let S = null, pollT = null, adminPin = '';
 
@@ -402,7 +407,8 @@ const mock = (() => {
 const api = {
   state: c => DEMO ? mock.state(c) : fetch(API_URL + '?action=state&t=' + encodeURIComponent(c || '')).then(r => r.json()),
   post: body => fetch(API_URL, { method:'POST', body: JSON.stringify(body) }).then(r => r.json()),
-  register: b => DEMO ? mock.register(b) : api.post({ action:'register', ...b }),
+  register: b => DEMO ? mock.register(b) : api.post({ action:'register', tg: TG, ...b }),
+  link: c => api.post({ action:'link', t:c, tg: TG }),
   open: (c, box) => DEMO ? mock.open(c, box) : api.post({ action:'open', t:c, box }),
   admin: b => DEMO ? mock.admin(b) : api.post({ action:'admin', ...b })
 };
@@ -488,6 +494,7 @@ async function load(){
   try { S = await api.state(code); } catch(e) { $('#stage').innerHTML = `<div class="empty-state"><h2>Ой, зв'язок загубився</h2><p>Перевір інтернет і онови сторінку.</p>${DEMO ? '' : '<p style="font-size:13px;opacity:.6">Сайт не отримав відповіді від таблиці. Організатору: перевір розгортання Apps Script (доступ «Усі», нова версія).</p>'}</div>`; return; }
   if (!S || !S.ok || !S.game) { $('#stage').innerHTML = `<div class="empty-state"><h2>Таблиця відповіла з помилкою</h2><p style="font-size:14px">${esc((S && S.error) || 'невідома помилка')}</p></div>`; return; }
   if (code && !S.me) { code = null; store.set(KEY, null); }
+  if (!DEMO && TG && S.me && !S.me.tg) { try { const r = await api.link(code); if (r && r.ok) S = r.state; } catch(e) {} }
   render();
 }
 
@@ -524,7 +531,7 @@ function regView(){ const g = S.game, left = g.total - S.count;
       <label class="field"><span>Твої побажання <em>необов'язково</em></span><textarea name="wishes" maxlength="600" placeholder="Люблю чай, книжки, щось для дому…"></textarea></label>
       <label class="field"><span>Що тобі не підходить <em>необов'язково</em></span><textarea name="avoid" maxlength="400" placeholder="Алергія на горіхи, не п'ю каву, не дарувати косметику…"></textarea></label>
       <button class="btn" type="submit">Записатися</button><p class="err" id="regErr"></p>
-      <p class="hint" style="text-align:center;margin-top:4px">Далі — один клік, щоб увімкнути сповіщення в Telegram: так ти дізнаєшся, коли відкривати коробочку.</p>
+      <p class="hint" style="text-align:center;margin-top:4px">${TG ? 'Після реєстрації бот одразу напише тобі в Telegram, а потім — коли всі зберуться.' : 'Далі — один клік, щоб увімкнути сповіщення в Telegram: так ти дізнаєшся, коли відкривати коробочку.'}</p>
     </form></div>`; }
 
 function bindReg(){ const f = $('#reg'); f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'), err = $('#regErr'); err.textContent = '';
