@@ -54,6 +54,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;margin:0;text
 #hero.wide .layer{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 #bgv{z-index:1;overflow:hidden}
 #vid{position:absolute;left:0;top:0;height:100%;width:150%;max-width:none;object-fit:fill;display:block}
+#hero.baked #vid{width:100%}
+#hero.baked .big,#hero.baked #fgc,#hero.baked .cut{display:none}
 .plate{z-index:0;object-fit:cover}
 #hero.live:not(.static) .plate{visibility:hidden}
 #fgc{z-index:3;pointer-events:none}
@@ -161,6 +163,15 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;margin:0;text
 .tg{display:flex;gap:12px;align-items:center;margin-top:22px;padding-top:22px;border-top:1px solid rgba(59,23,18,.15)}
 .tg p{margin:0;font-size:14px;flex:1}
 .tg .ok{font-weight:600;color:#1f5a38}
+.tgstep{background:#fff8ec;border:2px solid #229ED9;border-radius:18px;padding:20px;margin:0 0 22px}
+.tgstep .step{display:inline-block;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;background:#7f0f16;color:#fff;margin-bottom:10px}
+.tgstep h3{font-size:28px;margin:0 0 8px}
+.tgstep p{margin:0 0 16px;font-size:14.5px;color:rgba(59,23,18,.8)}
+.tgbig{display:flex;width:100%;min-height:60px;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;background:#229ED9;color:#fff;font:600 17px/1 var(--sans);text-decoration:none;cursor:pointer;animation:tgpulse 1.8s ease-out infinite}
+@keyframes tgpulse{0%{box-shadow:0 0 0 0 rgba(34,158,217,.55)}70%{box-shadow:0 0 0 16px rgba(34,158,217,0)}100%{box-shadow:0 0 0 0 rgba(34,158,217,0)}}
+.tgstep .wait{font-size:13px;margin:12px 0 0;text-align:center;color:rgba(59,23,18,.6)}
+.tgok{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(31,90,56,.12);color:#1f5a38;font-weight:600;font-size:15px;margin:0 0 22px}
+.tgok b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#1f7a48;color:#fff;flex:none}
 .tgbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:#229ED9;color:#fff;text-decoration:none;font-size:14px;font-weight:600;border:0;cursor:pointer;white-space:nowrap}
 
 /* ---------- CABINET & GIFTS ---------- */
@@ -285,7 +296,7 @@ html.lock .demo{display:none}
 
 <section id="hero">
   <img class="layer plate" src="poster.jpg" alt="">
-  <div id="bgv" class="layer"><video id="vid" src="intro.mp4" muted playsinline webkit-playsinline autoplay preload="auto"></video></div>
+  <div id="bgv" class="layer"><video id="vid" muted playsinline webkit-playsinline autoplay preload="auto"></video></div>
   <h1 class="big"><span class="l">Таємний</span> <span class="r">Санта</span></h1>
   <canvas id="fgc" class="layer" width="1080" height="1920"></canvas>
   <img class="layer cut" src="sleigh.webp" alt="">
@@ -325,6 +336,9 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY = DEMO ? 'santa_demo_code' : 'santa_code';
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v) }catch(e){} } };
+const toInputDate = v => { v = String(v ?? ''); if (/^\d{4}-\d{2}-\d{2}T/.test(v)) { const d = new Date(v); if (!isNaN(d)) return d.toLocaleDateString('sv-SE', {timeZone:'Europe/Kyiv'}); }
+  let m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return v; m = v.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})$/);
+  return m ? `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
 const fmtDate = v => { v = String(v ?? ''); if (/^\d{4}-\d{2}-\d{2}T/.test(v)) { const d = new Date(v); if (!isNaN(d)) return d.toLocaleDateString('uk-UA', {day:'numeric', month:'long', year:'numeric', timeZone:'Europe/Kyiv'}); } return v; };
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
 
@@ -371,7 +385,7 @@ const mock = (() => {
     admin: async b => { if (b.pin !== '1234') return {ok:false,error:'Невірний PIN (у демо — 1234)'};
       const P = db.people;
       if (b.op === 'save') { const t = Math.floor(+b.total); if (!(t >= 3)) return {ok:false,error:'Мінімум 3 учасники'}; if (t < P.length) return {ok:false,error:'Вже зареєстровано '+P.length};
-        Object.assign(db.game, {title:b.title||'Таємний Санта', total:t, budget:b.budget, date:b.date}); if (db.game.status==='open' && P.length >= t) draw(); }
+        Object.assign(db.game, {title:b.title||'Таємний Санта', total:t, budget:b.budget, date:b.date, details:b.details}); if (db.game.status==='open' && P.length >= t) draw(); }
       if (b.op === 'draw') { if (P.length < 3) return {ok:false,error:'Потрібно хоча б 3 учасники'}; if (db.game.status==='drawn') return {ok:false,error:'Жеребкування вже було'}; db.game.total = P.length; draw(); }
       if (b.op === 'remove') { if (db.game.status==='drawn') return {ok:false,error:'Після жеребкування видаляти не можна'}; db.people = P.filter(p => String(p.id) !== String(b.id)); }
       if (b.op === 'reset') { db.people = []; db.game.status = 'open'; }
@@ -406,12 +420,19 @@ function fit(){ const W = hero.clientWidth, H = hero.clientHeight, wide = W / H 
   hero.querySelector('.big').style.setProperty('--ay', (t + h * (wide ? .41 : .335)) + 'px'); }
 fit(); addEventListener('resize', fit);
 
+/* На телефонах — звичайне відео, де напис уже вшитий за подарунками (працює на всіх iPhone).
+   На широких екранах — відео з маскою, а напис накладається на всю ширину. */
+const BAKED = !hero.classList.contains('wide') || /iPad|iPhone|iPod/.test(navigator.userAgent);
+if (BAKED) hero.classList.add('baked');
+vid.muted = true;
+vid.src = BAKED ? 'intro-m.mp4' : 'intro.mp4';
+
 /* фон — саме відео (ліва частина кадру); передній план (санки з подарунками) малюється поверх назви
    з того самого кадру, але лише там, де маска (права частина кадру) біла */
 let gl = null, glDraw = null, drawn = false, frozen = false;
-{ const pre = new Image(); pre.src = 'last.jpg'; const pre2 = new Image(); pre2.src = 'sleigh.webp'; }
+{ const pre = new Image(); pre.src = BAKED ? 'last-m.jpg' : 'last.jpg'; if (!BAKED) { const pre2 = new Image(); pre2.src = 'sleigh.webp'; } }
 try {
-  gl = fgc.getContext('webgl', {premultipliedAlpha:true, alpha:true, antialias:false});
+  gl = BAKED ? null : fgc.getContext('webgl', {premultipliedAlpha:true, alpha:true, antialias:false});
   if (gl) {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const pr = gl.createProgram();
@@ -434,18 +455,18 @@ try {
 function draw(){
   if (frozen || vid.readyState < 2) return;
   if (!drawn && vid.currentTime > 0) { drawn = true; hero.classList.add('live'); }
-  if (glDraw && vid.currentTime >= TEXT_T - .3) { try { glDraw(); } catch(e) { glDraw = null; } }
   if (vid.currentTime >= TEXT_T) hero.classList.add('txt');
+  if (glDraw && vid.currentTime >= TEXT_T - .3) { try { glDraw(); } catch(e) { glDraw = null; } }
 }
 if ('requestVideoFrameCallback' in vid) { const cb = () => { draw(); vid.requestVideoFrameCallback(cb); }; vid.requestVideoFrameCallback(cb); }
 else { const loop = () => { draw(); if (!vid.ended) requestAnimationFrame(loop); }; vid.addEventListener('play', () => requestAnimationFrame(loop)); }
 ['loadeddata', 'seeked', 'timeupdate'].forEach(ev => vid.addEventListener(ev, draw));
 
-function goStatic(){ hero.querySelector('.plate').src = 'last.jpg'; hero.classList.add('static', 'cuton'); }
+function goStatic(){ hero.querySelector('.plate').src = BAKED ? 'last-m.jpg' : 'last.jpg'; hero.classList.add('static'); if (!BAKED) hero.classList.add('cuton'); }
 /* після заставки кадр із санчатами фіксується назавжди: відео зупиняємо і вивантажуємо, щоб браузер не показав його з початку */
 function freeze(){ if (frozen) return; frozen = true; goStatic(); vid.pause(); vid.removeAttribute('autoplay'); vid.removeAttribute('src'); try { vid.load(); } catch(e) {} }
 function heroDone(){ if (hero.classList.contains('done')) return;
-  draw(); if (!drawn) goStatic(); else if (!glDraw) hero.classList.add('cuton');
+  draw(); if (!drawn) goStatic(); else if (!glDraw && !BAKED) hero.classList.add('cuton');
   hero.classList.add('done', 'txt'); document.documentElement.classList.remove('lock'); setTimeout(freeze, 700); }
 vid.addEventListener('ended', () => { draw(); heroDone(); });
 vid.addEventListener('error', () => { goStatic(); heroDone(); });
@@ -484,7 +505,7 @@ function render(){
 }
 async function refresh(){ try { const n = await api.state(code); const changed = n.game.status !== S.game.status || n.count !== S.count || n.openedBoxes.length !== S.openedBoxes.length || (n.me && S.me && n.me.tg !== S.me.tg); S = n; if (changed && !$('#overlay').classList.contains('on')) render(); } catch(e) {} }
 
-const facts = g => `<ul class="facts">${g.budget ? `<li><span>Бюджет</span>${esc(g.budget)}</li>` : ''}${g.date ? `<li><span>Обмін</span>${esc(fmtDate(g.date))}</li>` : ''}</ul>`;
+const facts = g => `<ul class="facts">${g.budget ? `<li><span>Бюджет</span>${esc(g.budget)}</li>` : ''}${g.date ? `<li><span>Обмін</span>${esc(fmtDate(g.date))}</li>` : ''}${g.details ? `<li><span>Де</span>${esc(g.details)}</li>` : ''}</ul>`;
 const progress = () => `<div class="meter"><span>Зареєстровано</span><span>${S.count} з ${S.game.total}</span></div><div class="track"><b style="width:${Math.round(S.count / S.game.total * 100)}%"></b></div>`;
 const chips = () => { const left = Math.max(0, S.game.total - S.count);
   return `<div class="chips">${S.names.map(n => `<span class="${S.me && n === S.me.name ? 'me' : ''}">${esc(n)}</span>`).join('')}${Array.from({length: Math.min(left, 12)}, () => '<span class="empty">?</span>').join('')}</div>`; };
@@ -503,6 +524,7 @@ function regView(){ const g = S.game, left = g.total - S.count;
       <label class="field"><span>Твої побажання <em>необов'язково</em></span><textarea name="wishes" maxlength="600" placeholder="Люблю чай, книжки, щось для дому…"></textarea></label>
       <label class="field"><span>Що тобі не підходить <em>необов'язково</em></span><textarea name="avoid" maxlength="400" placeholder="Алергія на горіхи, не п'ю каву, не дарувати косметику…"></textarea></label>
       <button class="btn" type="submit">Записатися</button><p class="err" id="regErr"></p>
+      <p class="hint" style="text-align:center;margin-top:4px">Далі — один клік, щоб увімкнути сповіщення в Telegram: так ти дізнаєшся, коли відкривати коробочку.</p>
     </form></div>`; }
 
 function bindReg(){ const f = $('#reg'); f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'), err = $('#regErr'); err.textContent = '';
@@ -515,17 +537,28 @@ function bindReg(){ const f = $('#reg'); f.onsubmit = async e => { e.preventDefa
 
 function waitView(){ const g = S.game, me = S.me, left = g.total - S.count;
   const link = location.origin + location.pathname + '?t=' + me.code;
-  const tg = me.tg ? `<p class="ok">Telegram підключено — напишемо, щойно всі зберуться.</p>`
-    : `<p>Отримай сповіщення, коли всі зареєструються.</p>` + (BOT_USERNAME ? `<a class="tgbtn" href="https://t.me/${esc(BOT_USERNAME)}?start=${esc(me.code)}" target="_blank" rel="noopener">Telegram</a>` : DEMO ? `<button class="tgbtn" id="tgDemo" type="button">Telegram</button>` : '');
+  const btn = BOT_USERNAME ? `<a class="tgbig" id="tgGo" href="https://t.me/${esc(BOT_USERNAME)}?start=${esc(me.code)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.2 13l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.8c.9-.3 1.6.2 1.3 1.5z"/></svg> Увімкнути сповіщення</a>`
+    : `<button class="tgbig" id="tgDemo" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.2 13l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.8c.9-.3 1.6.2 1.3 1.5z"/></svg> Увімкнути сповіщення</button>`;
+  const tg = me.tg ? `<div class="tgok"><b>✓</b>Сповіщення в Telegram увімкнено — бот напише, щойно всі зберуться.</div>`
+    : `<div class="tgstep"><span class="step">Останній крок</span><h3>Увімкни сповіщення</h3>
+       <p>Натисни кнопку — відкриється наш бот у Telegram. Там натисни <b>«Start»</b> (або «Почати»). Без цього ти не дізнаєшся, коли всі зберуться і можна буде відкрити коробочку.</p>
+       ${btn}<p class="wait" id="tgWait" hidden>Чекаю, поки ти натиснеш «Start» у боті…</p></div>`;
   return `<div class="split">
-    <div><h2>${esc(me.name)}, ти в списку!</h2>
+    <div><h2>${me.tg ? esc(me.name) + ', ти в списку!' : 'Майже готово, ' + esc(me.name) + '!'}</h2>
       <p class="lead">Чекаємо ще ${left} ${plural(left,'учасника','учасників','учасників')}. Щойно список заповниться, тут з'являться коробочки — обереш будь-яку й дізнаєшся, кому даруєш.</p>
       ${facts(g)}<div style="margin-top:28px;max-width:420px">${progress()}</div><p class="label">Хто вже з нами</p>${chips()}</div>
-    <div class="paper shadow"><h3>Твій особистий код</h3><p class="sub">Збережи його: з ним ти відкриєш свою коробочку з будь-якого телефона.</p>
-      <div class="code"><b>${esc(me.code)}</b><button class="mini" type="button" data-copy="${esc(link)}">Копіювати посилання</button></div>
-      <div class="tg">${tg}</div></div></div>`; }
+    <div class="paper shadow" id="tgCard">${tg}<h3>Твій особистий код</h3><p class="sub">Збережи його: з ним ти відкриєш свою коробочку з будь-якого телефона.</p>
+      <div class="code"><b>${esc(me.code)}</b><button class="mini" type="button" data-copy="${esc(link)}">Копіювати посилання</button></div></div></div>`; }
 
-function bindWait(){ bindCopy(); const d = $('#tgDemo'); if (d) d.onclick = () => { mock.tg(code); toast('У справжній версії тут відкриється твій бот'); load(); }; }
+let tgWatch = null;
+function watchTg(){ clearInterval(tgWatch); let n = 0; const w = $('#tgWait'); if (w) w.hidden = false;
+  const check = async () => { try { const r = await api.state(code); if (r && r.me && r.me.tg) { clearInterval(tgWatch); S = r; render(); toast('Сповіщення увімкнено!'); } } catch(e) {} };
+  tgWatch = setInterval(() => { if (++n > 60) clearInterval(tgWatch); check(); }, 3000); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tgWatch && S && S.me && !S.me.tg) refresh(); });
+function bindWait(){ bindCopy();
+  const go = $('#tgGo'); if (go) go.addEventListener('click', watchTg);
+  const d = $('#tgDemo'); if (d) d.onclick = () => { if (DEMO) { mock.tg(code); toast('У справжній версії тут відкриється твій бот'); load(); } };
+  if (S.me && !S.me.tg && innerWidth < 860) setTimeout(() => { const c = $('#tgCard'); if (c) c.scrollIntoView({behavior:'smooth', block:'start'}); }, 400); }
 function bindCopy(){ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText(b.dataset.copy); toast('Посилання скопійовано'); } catch(e) { toast(b.dataset.copy); } }); }
 
@@ -603,7 +636,7 @@ function showNote(rec, box, from, fresh){
     <svg class="sep" viewBox="0 0 120 12"><use href="#sep"/></svg>
     <dl><div><dt>Мріє про</dt><dd>${rec.wishes ? esc(rec.wishes) : 'Побажань не залишив(-ла) — довірся інтуїції'}</dd></div>
     ${rec.avoid ? `<div><dt>Не підходить</dt><dd>${esc(rec.avoid)}</dd></div>` : ''}</dl>
-    <div class="meta">${g.budget ? `<span>Бюджет: <b>${esc(g.budget)}</b></span>` : ''}${g.date ? `<span>Обмін: <b>${esc(fmtDate(g.date))}</b></span>` : ''}</div>
+    <div class="meta">${g.budget ? `<span>Бюджет: <b>${esc(g.budget)}</b></span>` : ''}${g.date ? `<span>Обмін: <b>${esc(fmtDate(g.date))}</b></span>` : ''}${g.details ? `<span><b>${esc(g.details)}</b></span>` : ''}</div>
     <p class="shh">Тсс… це таємниця до самого обміну.</p>
     <button class="btn ink" type="button" id="closeNote">Зрозуміло, я в справі</button></div></div></div>`;
   ov.classList.add('on');
@@ -664,7 +697,9 @@ function adminView(data, msg){
     <form id="setF"><label>Назва<input name="title" value="${esc(g.title || 'Таємний Санта')}" maxlength="60"></label>
       <div class="row2"><label>Скільки буде учасників<input name="total" type="number" min="3" max="60" value="${esc(g.total || '')}" required ${open ? '' : 'disabled'}></label>
       <label>Бюджет подарунка<input name="budget" value="${esc(g.budget || '')}" placeholder="до 500 грн" maxlength="40"></label></div>
-      <label>Дата обміну<input name="date" value="${esc(fmtDate(g.date || ''))}" placeholder="27 грудня, офіс" maxlength="40"></label>
+      <div class="row2"><label>Дата обміну<input name="date" type="date" value="${esc(toInputDate(g.date || ''))}"></label>
+      <label>Де і коли (необов'язково)<input name="details" value="${esc(g.details || '')}" placeholder="18:00, офіс" maxlength="80"></label></div>
+      <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">За 2 дні до цієї дати бот нагадає всім про подарунок.</p>
       <div class="acts"><button class="btn small" type="submit">Зберегти</button>
       ${open && P.length >= 3 ? `<button class="btn small ghost" type="button" id="aDraw">Розіграти зараз (${P.length})</button>` : ''}
       ${!DEMO ? `<button class="btn small ghost" type="button" id="aNotify">Надіслати в Telegram ще раз</button>` : ''}
@@ -677,10 +712,10 @@ function adminView(data, msg){
 }
 async function adminCall(op, extra = {}){ try { return await api.admin({pin:adminPin, op, ...extra}); } catch(e) { return {ok:false, error:'Немає зв\'язку з таблицею. Перевір розгортання Apps Script: доступ «Усі», нова версія.'}; } }
 function openAdmin(data, msg){ ov.innerHTML = adminView(data, msg); ov.classList.add('on');
-  ov.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { closeOv(); });
+  ov.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { closeOv(); setTimeout(load, 450); });
   const pf = $('#pinF'); if (pf) { pf.pin.focus(); pf.onsubmit = async e => { e.preventDefault(); adminPin = pf.pin.value; const r = await adminCall('get'); if (!r.ok) { adminPin = ''; $('#aMsg').textContent = r.error; return; } openAdmin(r); }; return; }
   const sf = $('#setF'), go = async (op, extra, okMsg) => { $('#aMsg').textContent = 'Секунду…'; const r = await adminCall(op, extra); if (!r.ok) { $('#aMsg').textContent = r.error; return; } openAdmin(r, okMsg); };
-  sf.onsubmit = e => { e.preventDefault(); go('save', {title:sf.title.value, total:sf.total.value || data.game.total, budget:sf.budget.value, date:sf.date.value}, 'Збережено'); };
+  sf.onsubmit = e => { e.preventDefault(); go('save', {title:sf.title.value, total:sf.total.value || data.game.total, budget:sf.budget.value, date:sf.date.value, details:sf.details.value}, 'Збережено'); };
   const d = $('#aDraw'); if (d) d.onclick = () => go('draw', {}, 'Готово! Пари розподілено, сповіщення надіслано');
   const nt = $('#aNotify'); if (nt) nt.onclick = () => go('notify', {}, 'Надіслано всім, хто підключив Telegram');
   const rs = $('#aReset'); rs.onclick = () => { if (rs.dataset.sure) go('reset', {}, 'Гру скинуто'); else { rs.dataset.sure = 1; rs.textContent = 'Точно? Натисни ще раз'; } };
