@@ -52,13 +52,13 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;margin:0;text
   background:radial-gradient(120% 70% at 50% 45%,transparent 55%,rgba(20,2,4,.55) 100%)}
 .layer{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
 #hero.wide .layer{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
-#vid{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0}
+#bgv{z-index:1;overflow:hidden}
+#vid{position:absolute;left:0;top:0;height:100%;width:150%;max-width:none;object-fit:fill;display:block}
 .plate{z-index:0;object-fit:cover}
 #hero.live:not(.static) .plate{visibility:hidden}
-#bgc{z-index:1}
 #fgc{z-index:3;pointer-events:none}
 .cut{z-index:3;opacity:0;pointer-events:none;object-fit:cover}
-#hero.static #bgc,#hero.static #fgc{display:none}
+#hero.static #bgv,#hero.static #fgc{display:none}
 .fadeb{position:absolute;left:0;right:0;bottom:0;height:18%;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(150,54,54,0),#963636)}
 #hero.cuton .cut{opacity:1}
 #hero.cuton #fgc{display:none}
@@ -285,17 +285,15 @@ html.lock .demo{display:none}
 
 <section id="hero">
   <img class="layer plate" src="poster.jpg" alt="">
-  <video id="vid" src="intro.mp4" muted playsinline autoplay preload="auto"></video>
-  <canvas id="bgc" class="layer" width="720" height="1280"></canvas>
+  <div id="bgv" class="layer"><video id="vid" src="intro.mp4" muted playsinline webkit-playsinline autoplay preload="auto"></video></div>
   <h1 class="big"><span class="l">Таємний</span> <span class="r">Санта</span></h1>
-  <canvas id="fgc" class="layer" width="720" height="1280"></canvas>
+  <canvas id="fgc" class="layer" width="1080" height="1920"></canvas>
   <img class="layer cut" src="sleigh.webp" alt="">
   <div class="fadeb"></div>
   <div class="hero-bottom">
     <p>Хто ж твій таємний Санта?</p>
     <a class="btn" href="#app" id="heroCta">Записатися</a>
   </div>
-  <div class="loader" aria-live="polite"><span id="pct">0%</span><i><b id="bar"></b></i><button id="skip" type="button">Пропустити</button></div>
 </section>
 
 <main id="app">
@@ -327,6 +325,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY = DEMO ? 'santa_demo_code' : 'santa_code';
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v) }catch(e){} } };
+const fmtDate = v => { v = String(v ?? ''); if (/^\d{4}-\d{2}-\d{2}T/.test(v)) { const d = new Date(v); if (!isNaN(d)) return d.toLocaleDateString('uk-UA', {day:'numeric', month:'long', year:'numeric', timeZone:'Europe/Kyiv'}); } return v; };
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
 
 let code = (new URLSearchParams(location.search).get('t') || '').toUpperCase() || store.get(KEY);
@@ -395,8 +394,8 @@ const api = {
 };
 
 /* ================== HERO ================== */
-const hero = $('#hero'), vid = $('#vid'), bgc = $('#bgc'), fgc = $('#fgc');
-const TEXT_T = 4.2;            // секунда, коли верхній подарунок стрибає на санчата — з'являється назва
+const hero = $('#hero'), vid = $('#vid'), fgc = $('#fgc');
+const TEXT_T = 1.2;            // секунда заставки, коли подарунок летить на санчата — з'являється назва
 document.documentElement.classList.add('lock');
 
 /* розміщення шарів: на телефоні кадр на весь екран, на комп'ютері — по висоті */
@@ -407,8 +406,8 @@ function fit(){ const W = hero.clientWidth, H = hero.clientHeight, wide = W / H 
   hero.querySelector('.big').style.setProperty('--ay', (t + h * (wide ? .41 : .335)) + 'px'); }
 fit(); addEventListener('resize', fit);
 
-/* фон — кадр відео; передній план (санки з подарунками) — той самий кадр, але лише там, де маска біла */
-const ctx = bgc.getContext('2d');
+/* фон — саме відео (ліва частина кадру); передній план (санки з подарунками) малюється поверх назви
+   з того самого кадру, але лише там, де маска (права частина кадру) біла */
 let gl = null, glDraw = null, drawn = false, frozen = false;
 { const pre = new Image(); pre.src = 'last.jpg'; const pre2 = new Image(); pre2.src = 'sleigh.webp'; }
 try {
@@ -417,7 +416,7 @@ try {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}'));
-    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float;uniform sampler2D t;varying vec2 uv;void main(){vec3 c=texture2D(t,vec2(uv.x*.4995,uv.y)).rgb;float m=texture2D(t,vec2(.5005+uv.x*.4995,uv.y)).r;float a=smoothstep(.14,.86,m);gl_FragColor=vec4(c*a,a);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float;uniform sampler2D t;varying vec2 uv;void main(){vec3 c=texture2D(t,vec2(uv.x*.6662,uv.y)).rgb;float m=texture2D(t,vec2(.6674+uv.x*.3322,uv.y*.4995)).r;float a=smoothstep(.14,.86,m);gl_FragColor=vec4(c*a,a);}'));
     gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw 0;
     gl.useProgram(pr);
@@ -427,16 +426,16 @@ try {
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
     [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
-    gl.viewport(0, 0, 720, 1280);
+    gl.viewport(0, 0, 1080, 1920);
     glDraw = () => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vid); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
   }
 } catch(e) { glDraw = null; }
 
 function draw(){
   if (frozen || vid.readyState < 2) return;
-  try { ctx.drawImage(vid, 0, 0, 720, 1280, 0, 0, 720, 1280); if (!drawn) hero.classList.add('live'); drawn = true; if (glDraw) glDraw(); } catch(e) { glDraw = null; }
+  if (!drawn && vid.currentTime > 0) { drawn = true; hero.classList.add('live'); }
+  if (glDraw && vid.currentTime >= TEXT_T - .3) { try { glDraw(); } catch(e) { glDraw = null; } }
   if (vid.currentTime >= TEXT_T) hero.classList.add('txt');
-  if (vid.duration) { const p = Math.min(1, vid.currentTime / vid.duration); $('#pct').textContent = Math.round(p * 100) + '%'; $('#bar').style.width = p * 100 + '%'; }
 }
 if ('requestVideoFrameCallback' in vid) { const cb = () => { draw(); vid.requestVideoFrameCallback(cb); }; vid.requestVideoFrameCallback(cb); }
 else { const loop = () => { draw(); if (!vid.ended) requestAnimationFrame(loop); }; vid.addEventListener('play', () => requestAnimationFrame(loop)); }
@@ -447,12 +446,12 @@ function goStatic(){ hero.querySelector('.plate').src = 'last.jpg'; hero.classLi
 function freeze(){ if (frozen) return; frozen = true; goStatic(); vid.pause(); vid.removeAttribute('autoplay'); vid.removeAttribute('src'); try { vid.load(); } catch(e) {} }
 function heroDone(){ if (hero.classList.contains('done')) return;
   draw(); if (!drawn) goStatic(); else if (!glDraw) hero.classList.add('cuton');
-  hero.classList.add('done', 'txt'); document.documentElement.classList.remove('lock'); setTimeout(freeze, 700); $('#pct').textContent = '100%'; $('#bar').style.width = '100%'; }
+  hero.classList.add('done', 'txt'); document.documentElement.classList.remove('lock'); setTimeout(freeze, 700); }
 vid.addEventListener('ended', () => { draw(); heroDone(); });
 vid.addEventListener('error', () => { goStatic(); heroDone(); });
-$('#skip').onclick = () => { vid.pause(); if (vid.duration) { vid.currentTime = vid.duration - .04; vid.addEventListener('seeked', heroDone, {once:true}); setTimeout(heroDone, 900); } else { goStatic(); heroDone(); } };
 const pl = vid.play(); if (pl && pl.catch) pl.catch(() => { goStatic(); heroDone(); });
-setTimeout(heroDone, 14000);
+let guard = setTimeout(heroDone, 20000);                 // відео так і не запустилось
+vid.addEventListener('playing', () => { drawn = true; hero.classList.add('live'); clearTimeout(guard); guard = setTimeout(heroDone, ((vid.duration || 8) + 4) * 1000); }, {once:true});
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) { vid.pause(); goStatic(); heroDone(); }
 
 
@@ -465,7 +464,8 @@ new IntersectionObserver(([e]) => $('#stat').classList.toggle('on', !e.isInterse
 
 /* ================== RENDER ================== */
 async function load(){
-  try { S = await api.state(code); } catch(e) { $('#stage').innerHTML = `<div class="empty-state"><h2>Ой, зв'язок загубився</h2><p>Перевір інтернет і онови сторінку.</p></div>`; return; }
+  try { S = await api.state(code); } catch(e) { $('#stage').innerHTML = `<div class="empty-state"><h2>Ой, зв'язок загубився</h2><p>Перевір інтернет і онови сторінку.</p>${DEMO ? '' : '<p style="font-size:13px;opacity:.6">Сайт не отримав відповіді від таблиці. Організатору: перевір розгортання Apps Script (доступ «Усі», нова версія).</p>'}</div>`; return; }
+  if (!S || !S.ok || !S.game) { $('#stage').innerHTML = `<div class="empty-state"><h2>Таблиця відповіла з помилкою</h2><p style="font-size:14px">${esc((S && S.error) || 'невідома помилка')}</p></div>`; return; }
   if (code && !S.me) { code = null; store.set(KEY, null); }
   render();
 }
@@ -484,7 +484,7 @@ function render(){
 }
 async function refresh(){ try { const n = await api.state(code); const changed = n.game.status !== S.game.status || n.count !== S.count || n.openedBoxes.length !== S.openedBoxes.length || (n.me && S.me && n.me.tg !== S.me.tg); S = n; if (changed && !$('#overlay').classList.contains('on')) render(); } catch(e) {} }
 
-const facts = g => `<ul class="facts">${g.budget ? `<li><span>Бюджет</span>${esc(g.budget)}</li>` : ''}${g.date ? `<li><span>Обмін</span>${esc(g.date)}</li>` : ''}</ul>`;
+const facts = g => `<ul class="facts">${g.budget ? `<li><span>Бюджет</span>${esc(g.budget)}</li>` : ''}${g.date ? `<li><span>Обмін</span>${esc(fmtDate(g.date))}</li>` : ''}</ul>`;
 const progress = () => `<div class="meter"><span>Зареєстровано</span><span>${S.count} з ${S.game.total}</span></div><div class="track"><b style="width:${Math.round(S.count / S.game.total * 100)}%"></b></div>`;
 const chips = () => { const left = Math.max(0, S.game.total - S.count);
   return `<div class="chips">${S.names.map(n => `<span class="${S.me && n === S.me.name ? 'me' : ''}">${esc(n)}</span>`).join('')}${Array.from({length: Math.min(left, 12)}, () => '<span class="empty">?</span>').join('')}</div>`; };
@@ -603,7 +603,7 @@ function showNote(rec, box, from, fresh){
     <svg class="sep" viewBox="0 0 120 12"><use href="#sep"/></svg>
     <dl><div><dt>Мріє про</dt><dd>${rec.wishes ? esc(rec.wishes) : 'Побажань не залишив(-ла) — довірся інтуїції'}</dd></div>
     ${rec.avoid ? `<div><dt>Не підходить</dt><dd>${esc(rec.avoid)}</dd></div>` : ''}</dl>
-    <div class="meta">${g.budget ? `<span>Бюджет: <b>${esc(g.budget)}</b></span>` : ''}${g.date ? `<span>Обмін: <b>${esc(g.date)}</b></span>` : ''}</div>
+    <div class="meta">${g.budget ? `<span>Бюджет: <b>${esc(g.budget)}</b></span>` : ''}${g.date ? `<span>Обмін: <b>${esc(fmtDate(g.date))}</b></span>` : ''}</div>
     <p class="shh">Тсс… це таємниця до самого обміну.</p>
     <button class="btn ink" type="button" id="closeNote">Зрозуміло, я в справі</button></div></div></div>`;
   ov.classList.add('on');
@@ -664,7 +664,7 @@ function adminView(data, msg){
     <form id="setF"><label>Назва<input name="title" value="${esc(g.title || 'Таємний Санта')}" maxlength="60"></label>
       <div class="row2"><label>Скільки буде учасників<input name="total" type="number" min="3" max="60" value="${esc(g.total || '')}" required ${open ? '' : 'disabled'}></label>
       <label>Бюджет подарунка<input name="budget" value="${esc(g.budget || '')}" placeholder="до 500 грн" maxlength="40"></label></div>
-      <label>Дата обміну<input name="date" value="${esc(g.date || '')}" placeholder="27 грудня, офіс" maxlength="40"></label>
+      <label>Дата обміну<input name="date" value="${esc(fmtDate(g.date || ''))}" placeholder="27 грудня, офіс" maxlength="40"></label>
       <div class="acts"><button class="btn small" type="submit">Зберегти</button>
       ${open && P.length >= 3 ? `<button class="btn small ghost" type="button" id="aDraw">Розіграти зараз (${P.length})</button>` : ''}
       ${!DEMO ? `<button class="btn small ghost" type="button" id="aNotify">Надіслати в Telegram ще раз</button>` : ''}
@@ -675,7 +675,7 @@ function adminView(data, msg){
     ${P.map(p => `<tr><td>${esc(p.name)}</td><td class="c">${p.tg ? '✓' : '—'}</td><td class="c">${p.opened ? 'відкрита' : '—'}</td>${open ? `<td><button class="rm" type="button" data-rm="${esc(p.id)}" aria-label="Видалити ${esc(p.name)}">×</button></td>` : ''}</tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted)">Поки нікого</td></tr>'}
     </tbody></table></div>`;
 }
-async function adminCall(op, extra = {}){ const r = await api.admin({pin:adminPin, op, ...extra}); return r; }
+async function adminCall(op, extra = {}){ try { return await api.admin({pin:adminPin, op, ...extra}); } catch(e) { return {ok:false, error:'Немає зв\'язку з таблицею. Перевір розгортання Apps Script: доступ «Усі», нова версія.'}; } }
 function openAdmin(data, msg){ ov.innerHTML = adminView(data, msg); ov.classList.add('on');
   ov.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { closeOv(); });
   const pf = $('#pinF'); if (pf) { pf.pin.focus(); pf.onsubmit = async e => { e.preventDefault(); adminPin = pf.pin.value; const r = await adminCall('get'); if (!r.ok) { adminPin = ''; $('#aMsg').textContent = r.error; return; } openAdmin(r); }; return; }
