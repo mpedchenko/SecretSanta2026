@@ -348,6 +348,7 @@ html.lock .demo{display:none}
 (function(){
   var errs = window.__santaErr = [];
   window.addEventListener('error', function(e){ errs.push((e.message || 'error') + ' @' + (e.lineno || '?')); });
+  window.addEventListener('unhandledrejection', function(e){ var r = e.reason; errs.push('async: ' + (r && r.message || r)); });
   function finishHero(){ var h = document.getElementById('hero'); if (!h || /\bdone\b/.test(h.className)) return;
     h.className += ' done txt static'; var pl = h.querySelector('.plate'); if (pl) pl.src = 'last-m.jpg';
     document.documentElement.className = document.documentElement.className.replace(/\block\b/, '');
@@ -365,7 +366,7 @@ html.lock .demo{display:none}
 </script>
 <script>
 window.__santaStarted = true;
-{
+(function(){
 /* ================== НАЛАШТУВАННЯ ==================
    API_URL — адреса веб-застосунку Apps Script (…/exec).
    Поки порожньо — сайт працює в ДЕМОРЕЖИМІ (усе зберігається лише в цьому браузері).
@@ -470,6 +471,7 @@ const api = {
 
 let heroDone = () => { if (window.__finishHero) window.__finishHero(); };
 try {
+(function(){
 /* ================== HERO ================== */
 const hero = $('#hero'), vid = $('#vid'), fgc = $('#fgc');
 const TEXT_T = 1.2;            // секунда заставки, коли подарунок летить на санчата — з'являється назва
@@ -546,6 +548,7 @@ vid.addEventListener('playing', () => { drawn = true; hero.classList.add('live')
 $('#skipIntro').onclick = e => { e.stopPropagation(); heroDone(); };
 hero.addEventListener('click', e => { if (!hero.classList.contains('done') && !e.target.closest('a,button')) heroDone(); });
 if (NOVID || matchMedia('(prefers-reduced-motion: reduce)').matches) { vid.pause(); goStatic(); heroDone(); }
+})();
 } catch(e) { (window.__santaErr || []).push('hero: ' + (e && e.message)); heroDone(); }
 
 
@@ -868,7 +871,7 @@ if (DEMO) { const d = document.createElement('details'); d.className = 'demo'; d
 let lastCols = colsNow();
 addEventListener('resize', () => { const c = colsNow(); if (c !== lastCols) { lastCols = c; if (S && S.game.status === 'drawn' && !ov.classList.contains('on')) render(); } });
 load();
-}
+})();
 </script>
 </body>
 </html>
