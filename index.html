@@ -198,14 +198,17 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;margin:0;text
 .door .rh{left:0;right:0;top:var(--y,62%);height:clamp(8px,1vw,12px);background:linear-gradient(180deg,var(--rb2),var(--rb) 40%,var(--rb2))}
 .door svg{position:absolute;left:var(--x,62%);top:var(--y,62%);width:clamp(46px,5.4vw,66px);transform:translate(-42%,-52%);color:var(--rb);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .door .n{position:absolute;left:0;top:0;width:var(--x,62%);height:var(--y,62%);display:grid;place-items:center;font:500 clamp(26px,3.4vw,46px)/1 var(--serif);color:#fff6ec;text-shadow:0 2px 6px rgba(0,0,0,.35)}
-.gift:not(.taken):not(.mine):hover .door{transform:rotateY(-14deg);filter:brightness(1.08)}
+@media (hover:hover){.gift:not(.taken):not(.mine):hover .door{transform:rotateY(-14deg);filter:brightness(1.08)}}
+.gift{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .gift.shake .door{animation:shake .45s ease}
 @keyframes shake{20%{transform:rotate(-2deg)}40%{transform:rotate(2deg)}60%{transform:rotate(-1.5deg)}80%{transform:rotate(1deg)}}
 .gift.opening{z-index:3}
-.gift.opening .door{transform:rotateY(-108deg);filter:brightness(.8)}
+.gift.opening .door{transform:rotateY(-108deg);filter:brightness(.8);transition-duration:.7s}
+.gift.press .door{transform:scale(.96);transition-duration:.12s}
 /* відкрита коробочка: дверцята відчинені, всередині світиться листочок */
 .gift.mine{z-index:2}
-.gift.mine .door{transform:rotateY(-108deg);filter:brightness(.72)}
+.gift.mine .door{display:none}
+.santa{font-size:clamp(42px,12vw,64px);line-height:1;position:relative;z-index:1;animation:bob 2.6s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
 .gift.mine .inside{background:radial-gradient(80% 80% at 50% 45%,#7a2a1e,#1b0306);overflow:hidden}
 .gift.mine .glow{position:absolute;top:-20%;right:-20%;bottom:-20%;left:-20%;background:radial-gradient(closest-side,rgba(255,214,140,.55),transparent 70%);animation:glow 2.6s ease-in-out infinite}
 @keyframes glow{50%{opacity:.45;transform:scale(.9)}}
@@ -690,26 +693,30 @@ function bindCode(){ document.querySelectorAll('[data-as]').forEach(b => b.oncli
 
 /* ---- boxes ---- */
 function rng(seed){ return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
+/* Поле ділиться рівно на n коробочок різного розміру — без порожніх клітинок.
+   Рядків беремо трохи більше, ніж потрібно, щоб частина коробочок вийшла великою. */
 function layout(n, cols){
-  const r = rng(n * 7919 + 13), occ = [], items = [];
-  const free = (x, y) => !(occ[y] && occ[y][x]);
-  const take = (x, y, w, h) => { for (let j = 0; j < h; j++) { occ[y+j] = occ[y+j] || []; for (let i = 0; i < w; i++) occ[y+j][x+i] = 1; } };
-  const nums = Array.from({length:n}, (_, i) => i + 1); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [nums[i], nums[j]] = [nums[j], nums[i]]; }
-  let x = 0, y = 0;
-  for (const num of nums) {
-    while (!free(x, y)) { x++; if (x >= cols) { x = 0; y++; } }
-    const k = r(); let w = 1, h = 1;
-    if (k < .22 && x + 1 < cols && free(x + 1, y)) w = 2; else if (k < .4) h = 2;
-    take(x, y, w, h); items.push({num, x, y, w, h, g: r() < .45, dots: r() < .3, bx: 40 + Math.round(r() * 30), by: 45 + Math.round(r() * 25)});
-  }
-  const rows = occ.length, fill = [];
-  const at = (x, y) => items.find(it => x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h);
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { if (!free(i, j)) continue;
-    const up = j > 0 && at(i, j - 1), lf = i > 0 && at(i - 1, j);
-    if (up && up.w === 1 && up.h < 3 && up.y + up.h === j) { up.h++; take(i, j, 1, 1); }
-    else if (lf && lf.h === 1 && lf.w < 3 && lf.x + lf.w === i) { lf.w++; take(i, j, 1, 1); }
-    else fill.push({x:i, y:j}); }
-  return {items, fill};
+  const r = rng(n * 7919 + cols * 31 + 13);
+  const rows = Math.max(Math.ceil(n / cols), Math.round(n * 1.5 / cols));
+  const rects = [];
+  const split = function(x, y, w, h, k){
+    if (k === 1) { rects.push({x, y, w, h}); return; }
+    const opts = [];
+    for (let c = 1; c < w; c++) { const a1 = c * h, a2 = (w - c) * h;
+      for (let k1 = 1; k1 < k; k1++) if (a1 >= k1 && a2 >= k - k1) opts.push({v:true, c, k1, bad: Math.abs(k1 / k - a1 / (w * h))}); }
+    for (let c = 1; c < h; c++) { const a1 = w * c, a2 = w * (h - c);
+      for (let k1 = 1; k1 < k; k1++) if (a1 >= k1 && a2 >= k - k1) opts.push({v:false, c, k1, bad: Math.abs(k1 / k - a1 / (w * h))}); }
+    opts.sort((p, q) => p.bad - q.bad);
+    const good = opts.filter(o => o.bad <= opts[0].bad + .12);
+    const o = good[Math.floor(r() * good.length)];
+    if (o.v) { split(x, y, o.c, h, o.k1); split(x + o.c, y, w - o.c, h, k - o.k1); }
+    else { split(x, y, w, o.c, o.k1); split(x, y + o.c, w, h - o.c, k - o.k1); }
+  };
+  split(0, 0, cols, rows, n);
+  rects.sort((p, q) => p.y - q.y || p.x - q.x);
+  const nums = Array.from({length:n}, (_, i) => i + 1); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = nums[i]; nums[i] = nums[j]; nums[j] = t; }
+  const items = rects.map((q, i) => ({num: nums[i], x: q.x, y: q.y, w: q.w, h: q.h, g: r() < .45, dots: r() < .3, bx: 40 + Math.round(r() * 30), by: 45 + Math.round(r() * 25)}));
+  return {items, fill: []};
 }
 const colsNow = () => { const n = S ? S.count : 10, max = innerWidth < 600 ? 3 : innerWidth < 900 ? 4 : 5; return Math.min(max, n <= 6 ? 3 : n <= 12 ? 4 : 5); };
 /* Усі коробочки завжди закриті й доступні: яку б людина не обрала — у ній її листочок (пари визначені заздалегідь).
@@ -729,7 +736,7 @@ function boxesView(){
       <div class="grid" style="--cols:${cols};--row:${cols === 3 ? '86px' : 'clamp(84px,9vw,104px)'}">
       ${items.map(it => { const mine = mb === it.num;
         return `<button type="button" class="gift${it.g ? ' g' : ''}${it.dots ? ' dots' : ''}${mine ? ' mine' : ''}" data-n="${it.num}" style="grid-column:${it.x+1}/span ${it.w};grid-row:${it.y+1}/span ${it.h};--x:${it.bx}%;--y:${it.by}%" aria-label="${mine ? 'Твоя відкрита коробочка' : 'Коробочка'} ${it.num}">
-          <span class="inside">${mine ? '<span class="glow"></span><span class="folded"></span>' : ''}</span>
+          <span class="inside">${mine ? '<span class="glow"></span><span class="santa">🎅</span>' : ''}</span>
           <span class="door"><span class="rv"></span><span class="rh"></span><span class="n">${it.num}</span><svg viewBox="0 0 64 40"><use href="#bow"/></svg></span></button>`; }).join('')}
       ${fill.map(f => `<div class="filler" style="grid-column:${f.x+1};grid-row:${f.y+1}"><svg viewBox="0 0 24 24"><use href="#st"/></svg></div>`).join('')}
       </div></div>`;
@@ -743,20 +750,20 @@ async function pick(el){
   if (!S.me) { toast('Спершу введи свій код'); const i = document.querySelector('#codeF input'); if (i) i.focus(); return; }
   if (S.me.box) { showNote(S.me.recipient, myBox(), document.querySelector('.gift.mine') || el); return; }
   if (busy) return; busy = true;
-  el.classList.add('shake'); await new Promise(r => setTimeout(r, 480)); el.classList.remove('shake');
+  el.classList.add('opening');   // дверцята відчиняються одразу після дотику, поки таблиця підтверджує
   let r = null;
   for (let tries = 0; tries < 4 && !r; tries++) {
     const used = new Set(S.openedBoxes), total = S.count;
     let send = used.has(n) ? 0 : n;
     if (!send) for (let k = 1; k <= total; k++) if (!used.has(k)) { send = k; break; }
-    let res; try { res = await api.open(code, send || n); } catch(e) { busy = false; return toast('Немає зв\'язку, спробуй ще раз'); }
+    let res; try { res = await api.open(code, send || n); } catch(e) { busy = false; el.classList.remove('opening'); return toast('Немає зв\'язку, спробуй ще раз'); }
     if (res.ok) r = res;
     else if (res.error === 'taken') { try { S = await api.state(code); } catch(e) {} }
-    else { busy = false; return toast(res.error); }
+    else { busy = false; el.classList.remove('opening'); return toast(res.error); }
   }
-  if (!r) { busy = false; return toast('Спробуй ще раз за мить'); }
+  if (!r) { busy = false; el.classList.remove('opening'); return toast('Спробуй ще раз за мить'); }
   store.set(BOXKEY(S.me.code), n);
-  el.classList.add('opening'); await new Promise(res => setTimeout(res, 750));
+  await new Promise(res => setTimeout(res, 250));
   S = r.state; busy = false; showNote(r.recipient, n, el, true);
 }
 
