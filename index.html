@@ -342,14 +342,25 @@ html.lock .demo{display:none}
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-/* аварійний показ помилки: якщо основний код не запуститься, замість вічного «Завантажуємо…» буде видно причину */
+/* ЗАПОБІЖНИК (простий старий JavaScript — працює на будь-якому телефоні):
+   1) ловить помилки основного коду; 2) через 7 с завжди завершує заставку і показує кнопку «Записатися»;
+   3) якщо дані так і не з'явилися — пише причину замість вічного «Завантажуємо…» */
 (function(){
-  function show(msg){ var st=document.getElementById('stage'); if(!st) return;
-    st.innerHTML='<div class="empty-state"><h2>Сайт не запустився на цьому телефоні</h2><p>Зроби скриншот і надішли організатору.</p><p style="font-size:12px;opacity:.6;word-break:break-word">'+String(msg).replace(/</g,'&lt;')+'<br><br>'+navigator.userAgent.replace(/</g,'&lt;')+'</p></div>'; }
-  window.__santaErr=[];
-  window.addEventListener('error',function(e){ window.__santaErr.push((e.message||'error')+' @'+(e.lineno||'?')); });
-  setTimeout(function(){ var st=document.getElementById('stage');
-    if(st && !window.__santaStarted) show(window.__santaErr.length? window.__santaErr.join(' | ') : 'код не стартував'); },8000);
+  var errs = window.__santaErr = [];
+  window.addEventListener('error', function(e){ errs.push((e.message || 'error') + ' @' + (e.lineno || '?')); });
+  function finishHero(){ var h = document.getElementById('hero'); if (!h || /\bdone\b/.test(h.className)) return;
+    h.className += ' done txt static'; var pl = h.querySelector('.plate'); if (pl) pl.src = 'last-m.jpg';
+    document.documentElement.className = document.documentElement.className.replace(/\block\b/, '');
+    if (errs.length) { var d = document.createElement('p'); d.style.cssText = 'position:absolute;left:12px;right:12px;bottom:4px;z-index:9;font-size:10px;opacity:.45;color:#fff;text-align:center';
+      d.textContent = errs.join(' | '); h.appendChild(d); } }
+  window.__finishHero = finishHero;
+  var sk = document.getElementById('skipIntro'); if (sk) sk.addEventListener('click', finishHero);
+  var cta = document.getElementById('heroCta'); if (cta) cta.addEventListener('click', function(){ finishHero(); });
+  setTimeout(finishHero, 7000);
+  setTimeout(function(){ var st = document.getElementById('stage'); if (!st) return;
+    if (st.innerHTML.indexOf('Завантажуємо') < 0) return;
+    st.innerHTML = '<div class="empty-state"><h2>Сайт не запустився на цьому телефоні</h2><p>Зроби скриншот і надішли організатору.</p><p style="font-size:12px;opacity:.6;word-break:break-word">'
+      + (errs.length ? errs.join(' | ') : (window.__santaStarted ? 'код зупинився' : 'код не стартував')).replace(/</g,'&lt;') + '<br><br>' + navigator.userAgent.replace(/</g,'&lt;') + '</p></div>'; }, 9000);
 })();
 </script>
 <script>
@@ -457,6 +468,8 @@ const api = {
   admin: b => DEMO ? mock.admin(b) : api.post({ action:'admin', g: GAME, ...b })
 };
 
+let heroDone = () => { if (window.__finishHero) window.__finishHero(); };
+try {
 /* ================== HERO ================== */
 const hero = $('#hero'), vid = $('#vid'), fgc = $('#fgc');
 const TEXT_T = 1.2;            // секунда заставки, коли подарунок летить на санчата — з'являється назва
@@ -475,7 +488,8 @@ fit(); addEventListener('resize', fit);
 const BAKED = !hero.classList.contains('wide') || /iPad|iPhone|iPod/.test(navigator.userAgent);
 if (BAKED) hero.classList.add('baked');
 vid.muted = true;
-vid.src = BAKED ? 'intro-m.mp4' : 'intro.mp4';
+const NOVID = /[?&]novideo\b/.test(location.search);   // перевірка: сайт без відео-заставки
+if (!NOVID) vid.src = BAKED ? 'intro-m.mp4' : 'intro.mp4';
 
 /* фон — саме відео (ліва частина кадру); передній план (санки з подарунками) малюється поверх назви
    з того самого кадру, але лише там, де маска (права частина кадру) біла */
@@ -515,10 +529,10 @@ else { const loop = () => { draw(); if (!vid.ended) requestAnimationFrame(loop);
 function goStatic(){ hero.querySelector('.plate').src = BAKED ? 'last-m.jpg' : 'last.jpg'; hero.classList.add('static'); if (!BAKED) hero.classList.add('cuton'); }
 /* після заставки кадр із санчатами фіксується назавжди: відео зупиняємо і вивантажуємо, щоб браузер не показав його з початку */
 function freeze(){ if (frozen) return; frozen = true; goStatic(); vid.pause(); vid.removeAttribute('autoplay'); vid.removeAttribute('src'); try { vid.load(); } catch(e) {} }
-function heroDone(){ if (hero.classList.contains('done')) return;
+heroDone = function(){ if (hero.classList.contains('done')) return;
   const early = !vid.ended && (!vid.duration || vid.currentTime < vid.duration - .15);
-  draw(); if (!drawn || early) goStatic(); else if (!glDraw && !BAKED) hero.classList.add('cuton');
-  hero.classList.add('done', 'txt'); document.documentElement.classList.remove('lock'); setTimeout(freeze, early ? 0 : 700); }
+  try { draw(); if (!drawn || early) goStatic(); else if (!glDraw && !BAKED) hero.classList.add('cuton'); } catch(e) { try { goStatic(); } catch(_) {} }
+  hero.classList.add('done', 'txt'); document.documentElement.classList.remove('lock'); setTimeout(freeze, early ? 0 : 700); };
 vid.addEventListener('ended', () => { draw(); heroDone(); });
 vid.addEventListener('error', () => { goStatic(); heroDone(); });
 const pl = vid.play(); if (pl && pl.catch) pl.catch(() => { goStatic(); heroDone(); });
@@ -531,10 +545,11 @@ vid.addEventListener('playing', () => { drawn = true; hero.classList.add('live')
 /* пропустити заставку: кнопка або дотик будь-де на першому екрані */
 $('#skipIntro').onclick = e => { e.stopPropagation(); heroDone(); };
 hero.addEventListener('click', e => { if (!hero.classList.contains('done') && !e.target.closest('a,button')) heroDone(); });
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) { vid.pause(); goStatic(); heroDone(); }
+if (NOVID || matchMedia('(prefers-reduced-motion: reduce)').matches) { vid.pause(); goStatic(); heroDone(); }
+} catch(e) { (window.__santaErr || []).push('hero: ' + (e && e.message)); heroDone(); }
 
 
-new IntersectionObserver(([e]) => $('#stat').classList.toggle('on', !e.isIntersecting), {threshold:.35}).observe(hero);
+new IntersectionObserver(([e]) => $('#stat').classList.toggle('on', !e.isIntersecting), {threshold:.35}).observe($('#hero'));
 
 /* snow + stars */
 { const sn = $('#snow'); let h = '';

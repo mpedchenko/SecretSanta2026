@@ -1,0 +1,19 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Тест відео</title>
+<style>body{margin:0;font:15px -apple-system,system-ui,sans-serif;background:#fff;color:#222}#v{width:100%;height:45vh;object-fit:cover;background:#000;display:block}
+#tick{font-size:34px;font-weight:700;text-align:center;padding:10px;background:#ffe9a8}#log{padding:10px 14px;font-size:14px;line-height:1.5}button{font-size:16px;padding:10px 16px;margin:6px 14px;border-radius:10px;border:1px solid #aaa;background:#f3f3f3}</style></head>
+<body><video id="v" muted playsinline webkit-playsinline autoplay preload="auto"></video>
+<div id="tick">0.0 с</div>
+<button id="b" type="button">Натисни мене</button>
+<div id="log"></div>
+<script>
+var t0=Date.now(),L=document.getElementById('log'),v=document.getElementById('v'),taps=0;
+function log(m){var p=document.createElement('div');p.textContent=((Date.now()-t0)/1000).toFixed(1)+' с — '+m;L.appendChild(p);}
+setInterval(function(){document.getElementById('tick').textContent=((Date.now()-t0)/1000).toFixed(1)+' с';},100);
+document.getElementById('b').onclick=function(){taps++;log('кнопка працює ('+taps+')');};
+log(navigator.userAgent.replace(/.*OS ([\d_]+).*/,'iOS $1'));
+var mode=(location.search.match(/m=(\w)/)||[])[1]||'a';log('режим '+mode);
+['loadeddata','playing','pause','ended','error','stalled','waiting'].forEach(function(e){v.addEventListener(e,function(){log('відео: '+e);});});
+if(mode!=='a'&&'requestVideoFrameCallback' in v){var n=0;var cb=function(){n++;v.requestVideoFrameCallback(cb);};v.requestVideoFrameCallback(cb);log('кадри відстежуються');}
+v.addEventListener('ended',function(){ if(mode==='c'){log('вивантажую відео…');v.pause();v.removeAttribute('src');try{v.load();}catch(e){log('помилка '+e.message);}log('вивантажено');} });
+v.src='intro-m.mp4';var p=v.play();if(p&&p.catch)p.catch(function(e){log('play відхилено: '+e.message);});
+</script></body></html>
