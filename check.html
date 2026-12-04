@@ -1,0 +1,21 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Перевірка</title>
+<style>body{font:16px -apple-system,system-ui,sans-serif;padding:20px;background:#fff;color:#222}li{margin:10px 0}b{display:inline-block;min-width:28px}.ok{color:#1a7f37}.bad{color:#c0262d}small{color:#777;word-break:break-word}</style></head>
+<body><h2>Перевірка телефона</h2><p>Зачекай до 1 хвилини і зроби скриншот усієї сторінки.</p><ul id="r"></ul>
+<script>
+var API='https://script.google.com/macros/s/AKfycbxBP35GwegPEEYhmi4lQmrR4oLM-DjbzX7oM7y6em3B8-MYZ_YOTsDbNI6JTRUSFNxS/exec';
+function add(ok,t,d){var li=document.createElement('li');li.innerHTML='<b class="'+(ok?'ok':'bad')+'">'+(ok?'✔':'✘')+'</b> '+t+(d?'<br><small>'+d+'</small>':'');document.getElementById('r').appendChild(li);return li;}
+add(true,'Пристрій',navigator.userAgent);
+add(true,'Онлайн',String(navigator.onLine));
+var modern=true;try{eval('var o={a:{b:1}};var x=(o?.a?.b)??0;[1,[2]].flatMap(function(v){return v});(()=>1)();class A{}')}catch(e){modern=false}
+add(modern,'Сучасний JavaScript',modern?'':'телефон не розуміє нову версію коду');
+var ls=true;try{localStorage.setItem('t','1');localStorage.removeItem('t')}catch(e){ls=false}
+add(ls,'Збереження даних (localStorage)',ls?'':'заблоковано — можливо, приватний режим або налаштування');
+add(typeof fetch=='function','fetch');
+var t0=Date.now(),li=add(true,'Таблиця Google…','чекаємо відповіді');
+var x=new XMLHttpRequest();x.open('GET',API+'?action=state&_='+t0);x.timeout=60000;
+x.onload=function(){var s=((Date.now()-t0)/1000).toFixed(1);var ok=x.status==200&&x.responseText.indexOf('"ok"')>=0;li.innerHTML='<b class="'+(ok?'ok':'bad')+'">'+(ok?'✔':'✘')+'</b> Таблиця Google: '+(ok?'відповіла':'помилка')+' за '+s+' с<br><small>статус '+x.status+' · '+x.responseText.slice(0,120).replace(/</g,'&lt;')+'</small>'};
+x.onerror=function(){li.innerHTML='<b class="bad">✘</b> Таблиця Google: з’єднання заблоковано<br><small>за '+((Date.now()-t0)/1000).toFixed(1)+' с — VPN, блокувальник, мережа?</small>'};
+x.ontimeout=function(){li.innerHTML='<b class="bad">✘</b> Таблиця Google: не відповіла за 60 с'};
+x.send();
+var v=document.createElement('video');add(!!v.canPlayType('video/mp4; codecs="avc1.42E01E"'),'Відео mp4');
+</script></body></html>

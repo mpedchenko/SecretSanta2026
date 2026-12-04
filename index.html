@@ -342,6 +342,18 @@ html.lock .demo{display:none}
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+/* аварійний показ помилки: якщо основний код не запуститься, замість вічного «Завантажуємо…» буде видно причину */
+(function(){
+  function show(msg){ var st=document.getElementById('stage'); if(!st) return;
+    st.innerHTML='<div class="empty-state"><h2>Сайт не запустився на цьому телефоні</h2><p>Зроби скриншот і надішли організатору.</p><p style="font-size:12px;opacity:.6;word-break:break-word">'+String(msg).replace(/</g,'&lt;')+'<br><br>'+navigator.userAgent.replace(/</g,'&lt;')+'</p></div>'; }
+  window.__santaErr=[];
+  window.addEventListener('error',function(e){ window.__santaErr.push((e.message||'error')+' @'+(e.lineno||'?')); });
+  setTimeout(function(){ var st=document.getElementById('stage');
+    if(st && !window.__santaStarted) show(window.__santaErr.length? window.__santaErr.join(' | ') : 'код не стартував'); },8000);
+})();
+</script>
+<script>
+window.__santaStarted = true;
 {
 /* ================== НАЛАШТУВАННЯ ==================
    API_URL — адреса веб-застосунку Apps Script (…/exec).
