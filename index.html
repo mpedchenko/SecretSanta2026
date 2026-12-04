@@ -265,6 +265,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;margin:0;text
 .adm .rm{background:none;border:0;color:var(--muted);cursor:pointer;width:36px;height:36px;font-size:18px}
 .adm .status{margin:14px 0 0;font-size:14px;color:var(--gold)}
 .land{max-width:640px}
+.danger{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}.danger .btn{color:#ffb3b3;border-color:rgba(255,140,140,.35)}
 .stp{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#7f0f16;color:#fff;margin-bottom:8px}
 .links .btn{text-decoration:none}
 .more{margin-top:12px}.more summary,.faq summary{cursor:pointer;color:var(--gold);font-size:14px}
@@ -470,6 +471,7 @@ const mock = (() => {
     if (b.op === 'draw') { if (P.length < 3) return {ok:false,error:'Потрібно хоча б 3 учасники'}; if (g.status==='drawn') return {ok:false,error:'Жеребкування вже було'}; g.total = P.length; draw(g); }
     if (b.op === 'remove') { if (g.status==='drawn') return {ok:false,error:'Після жеребкування видаляти не можна'}; g.people = P.filter(p => String(p.id) !== String(b.id)); }
     if (b.op === 'reset') { g.people = []; g.status = 'open'; }
+    if (b.op === 'delete') { db.games = db.games.filter(q => q !== g); save(); return {ok:true, deleted:true}; }
     save();
     return {ok:true, master, key:g.key, game:{...pub(g), pin:g.pin}, links:links(g), people:g.people.map(p=>({id:p.id,name:p.name,tg:!!p.tg,opened:!!p.box})),
       report: g.status==='drawn' ? {...reportOf(g.people), drawnAt:g.drawnAt} : null}; }
@@ -918,6 +920,8 @@ function adminView(data, msg){
       ${open && P.length >= 3 ? `<button class="btn small ghost" type="button" id="aDraw">Розіграти зараз (${P.length})</button>` : ''}
       ${!DEMO && !open ? `<button class="btn small ghost" type="button" id="aNotify">🔔 Нагадати всім у Telegram</button><p class="why">Хто ще не відкрив коробочку — отримає запрошення її обрати. Хто вже відкрив — нагадування з кнопкою, щоб знову подивитися свій листочок.</p>` : ''}
       <button class="btn small ghost" type="button" id="aReset">Скинути гру</button></div></form>
+    <div class="danger"><button class="btn small ghost" type="button" id="aDelete">🗑 Видалити гру</button>
+      <p class="why">Гра зникне назавжди разом з усіма анкетами. Посилання учасників перестануть працювати.</p></div>
     <p class="status" id="aMsg">${esc(msg || '')}</p>
     ${open ? '' : checkView(g, data.report)}
     <table><thead><tr><th>Учасник</th><th>Telegram</th><th>Коробочка</th>${open ? '<th></th>' : ''}</tr></thead><tbody>
@@ -946,6 +950,7 @@ const FAQ = [
   ['Чи побачу я, хто кому дарує?', 'Ні. Пари розподіляє сайт випадково й зберігає зашифрованими — їх не бачить ніхто, навіть організатор. Ти бачиш лише звіт: що в кожного є пара і ніхто не дарує сам собі.'],
   ['Помилився(-лась) з кількістю або хтось передумав', 'До жеребкування можна змінити кількість учасників і видалити людину (× у списку внизу). Після жеребкування — тільки «Скинути гру» і зареєструватися заново.'],
   ['Що отримають учасники в Telegram?', 'Підтвердження реєстрації, повідомлення, коли всі зберуться («час відкривати коробочку»), і нагадування за 2 дні до дати обміну. Ще можна нагадати всім вручну кнопкою «Нагадати всім у Telegram».'],
+  ['Як видалити гру?', 'Відкрий керування грою → в самому низу налаштувань «🗑 Видалити гру» → натисни ще раз для підтвердження. Гра зникне назавжди разом з анкетами. Якщо треба лише почати спочатку з тими самими налаштуваннями — краще «Скинути гру».'],
   ['Я теж хочу грати', 'Натисни «Я теж беру участь» і заповни анкету, як усі. Організатор — такий самий учасник: свого листочка ти не знаєш заздалегідь.']
 ];
 function faqView(){ return `<h4 class="sec">Часті питання</h4><div class="faq">${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
@@ -1007,6 +1012,13 @@ function openAdmin(data, msg){ ov.innerHTML = adminView(data, msg); ov.classList
   sf.onsubmit = e => { e.preventDefault(); go('save', {title:sf.title.value, total:sf.total.value || data.game.total, budget:sf.budget.value, date:sf.date.value, details:sf.details.value}, 'Збережено'); };
   const d = $('#aDraw'); if (d) d.onclick = () => go('draw', {}, 'Готово! Пари розподілено, сповіщення надіслано');
   const nt = $('#aNotify'); if (nt) nt.onclick = () => { if (nt.dataset.sure) go('notify', {}, 'Нагадування надіслано всім, хто підключив Telegram'); else { nt.dataset.sure = 1; nt.textContent = 'Надіслати всім? Натисни ще раз'; } };
+  const dl = $('#aDelete'); if (dl) dl.onclick = async () => {
+    if (!dl.dataset.sure) { dl.dataset.sure = 1; dl.textContent = 'Видалити назавжди? Натисни ще раз'; return; }
+    $('#aMsg').textContent = 'Видаляю…'; const gc = adminG || GAME, r = await adminCall('delete');
+    if (!r.ok) { $('#aMsg').textContent = r.error; return; }
+    store.set(MYG, JSON.stringify(myGames().filter(x => x.code !== gc)));
+    if (GAME === gc) { GAME = ''; if (!DEMO) store.set('santa_game', null); store.set(KEY, null); KEY = KEY_OF(''); code = null; }
+    adminG = ''; adminKey = ''; S = null; closeOv(); setTimeout(() => { load(); toast('Гру видалено'); }, 450); };
   const rs = $('#aReset'); rs.onclick = () => { if (rs.dataset.sure) go('reset', {}, 'Гру скинуто'); else { rs.dataset.sure = 1; rs.textContent = 'Точно? Натисни ще раз'; } };
   bindCheck(data);
   ov.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => go('remove', {id:b.dataset.rm}, 'Учасника видалено'));
