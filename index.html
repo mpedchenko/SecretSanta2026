@@ -251,8 +251,12 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;margin:0;text
 .modal h3{font-size:34px;margin-bottom:4px}
 .modal .x{float:right;background:none;border:0;font-size:28px;line-height:1;cursor:pointer;color:var(--muted);width:44px;height:44px;margin:-10px -12px 0 0}
 .adm label{display:block;font-size:13px;color:var(--muted);margin-top:14px}
-.adm input{display:block;width:100%;margin-top:6px;min-height:46px;border-radius:12px;border:1px solid rgba(251,239,230,.2);background:rgba(0,0,0,.25);padding:0 14px;font-size:16px}
-.adm .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.adm input{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left;margin-top:6px;min-height:46px;border-radius:12px;border:1px solid rgba(251,239,230,.2);background:rgba(0,0,0,.25);padding:0 14px;font-size:16px}
+.adm .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+.adm label{min-width:0}
+.adm input[type=date]{line-height:46px}.adm input::-webkit-date-and-time-value{text-align:left}
+.modal{overflow-x:hidden}
+.adm .why{flex-basis:100%;font-size:12.5px;color:var(--muted);margin:-2px 0 4px}
 .adm .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .adm table{width:100%;border-collapse:collapse;margin-top:18px;font-size:14px}
 .adm th{text-align:left;font-weight:500;color:var(--muted);font-size:12.5px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.12)}
@@ -260,6 +264,20 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;margin:0;text
 .adm td.c{text-align:center}
 .adm .rm{background:none;border:0;color:var(--muted);cursor:pointer;width:36px;height:36px;font-size:18px}
 .adm .status{margin:14px 0 0;font-size:14px;color:var(--gold)}
+.land{max-width:640px}
+.stp{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#7f0f16;color:#fff;margin-bottom:8px}
+.links .btn{text-decoration:none}
+.more{margin-top:12px}.more summary,.faq summary{cursor:pointer;color:var(--gold);font-size:14px}
+.faq{margin-top:10px;display:grid;gap:8px}.faq details{padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}
+.faq summary{color:var(--ink);font-size:15px;list-style-position:outside}.faq p{margin:8px 0 0;font-size:14px;color:var(--muted);line-height:1.5}.hint2{margin-top:16px;font-size:14px;color:var(--muted)}
+.games{display:grid;gap:10px;margin-top:16px}
+.gcard{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(217,180,108,.25);text-align:left;width:100%;color:inherit;font:inherit;cursor:pointer}
+.gcard b{display:block;font:500 20px/1.15 var(--serif)}.gcard small{display:block;color:var(--muted);font-size:13px;margin-top:3px}.gcard .go{margin-left:auto;color:var(--gold);font-size:22px}
+.links{margin-top:18px;padding:16px 18px;border-radius:14px;background:rgba(217,180,108,.08);border:1px solid rgba(217,180,108,.35)}
+.links h4{margin:0 0 6px;font:500 20px/1.15 var(--serif)}.links p{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.lnk{display:flex;gap:8px;align-items:center;margin-top:8px}.lnk input{margin:0!important;min-height:40px!important;font-size:13px!important}
+.lnk .btn{flex:none}.back{background:none;border:0;color:var(--gold);font:inherit;font-size:14px;cursor:pointer;padding:0;margin-bottom:8px}
+.adm h4.sec{margin:26px 0 0;font:500 22px/1.1 var(--serif)}
 .check{margin-top:22px;padding:16px 18px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(217,180,108,.25)}
 .check h4{margin:0 0 10px;font:500 22px/1.1 var(--serif)}
 .check ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
@@ -383,7 +401,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* код гри (кімнати): з посилання ?g=КОД або збережений; код учасника зберігається окремо для кожної гри */
 let GAME = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
-const KEY_OF = gm => DEMO ? 'santa_demo_code' : gm ? 'santa_code_' + gm : 'santa_code';
+const KEY_OF = gm => DEMO ? 'santa_demo_code_' + gm : gm ? 'santa_code_' + gm : 'santa_code';
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v) }catch(e){} } };
 const toInputDate = v => { v = String(v == null ? '' : v); if (/^\d{4}-\d{2}-\d{2}T/.test(v)) { const d = new Date(v); if (!isNaN(d)) { const k = kyivDate(d); return k.y + '-' + String(k.m).padStart(2, '0') + '-' + String(k.d).padStart(2, '0'); } }
   let m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return v; m = v.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})$/);
@@ -402,7 +420,14 @@ let TG = new URLSearchParams(location.search).get('tg') || store.get('santa_tg')
 if (TG) store.set('santa_tg', TG);
 addEventListener('load', () => { try { const W = window.Telegram && Telegram.WebApp; if (W && W.initData) { W.ready(); W.expand(); if (W.setHeaderColor) W.setHeaderColor('#4e1517'); if (W.setBackgroundColor) W.setBackgroundColor('#3d080b'); } } catch(e) {} });
 if (code) store.set(KEY, code);
-let S = null, pollT = null, adminPin = '';
+let S = null, pollT = null, adminPin = '', adminG = '', adminMaster = false, adminKey = '';
+/* посилання організатора: ?g=КОД&org=КЛЮЧ — відкриває керування грою без PIN; ключ одразу прибираємо з адреси */
+const ORG = new URLSearchParams(location.search).get('org') || '';
+if (ORG) { try { history.replaceState(null, '', location.pathname + '?g=' + encodeURIComponent(GAME)); } catch(e) {} }
+/* ігри, які людина створила на цьому пристрої */
+const MYG = DEMO ? 'santa_demo_mine' : 'santa_my_games';
+const myGames = () => { try { return JSON.parse(store.get(MYG) || '[]'); } catch(e) { return []; } };
+const rememberGame = (code, title, key) => { if (!code) return; const l = myGames().filter(x => x.code !== code); l.unshift({code, title, key: key || ''}); store.set(MYG, JSON.stringify(l.slice(0, 20))); };
 
 /* ---------- toast ---------- */
 let toastT;
@@ -410,52 +435,75 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 
 /* ================== ДЕМО-БЕКЕНД (та сама логіка, що в Apps Script) ================== */
 const mock = (() => {
-  const K = 'santa_demo_db';
-  const seed = () => ({ game:{title:'Таємний Санта', total:8, budget:'до 500 грн', date:'27 грудня', status:'open'}, people:[
-    {id:1,name:'Максим',wishes:'Настільні ігри, хороша кава в зернах',avoid:'',code:'MAX7K2'},
-    {id:2,name:'Коля',wishes:'Щось для велосипеда',avoid:'Не люблю солодке',code:'KOL4P9'},
-    {id:3,name:'Оля',wishes:'Свічки, книжки, теплі шкарпетки',avoid:'Алергія на цитрусові',code:'OLY8M3'},
-    {id:4,name:'Ірина',wishes:'',avoid:'',code:'IRY2D5'},
-    {id:5,name:'Даня',wishes:'Пазли на 1000 деталей',avoid:'Алергія на горіхи',code:'DAN6R8'}]});
-  let db; try { db = JSON.parse(store.get(K)) } catch(e) {} if (!db) db = seed();
+  const K = 'santa_demo_db4';
+  const P = (id, name, wishes, avoid, code) => ({id, name, wishes, avoid, code});
+  const seed = () => ({ games: [
+    { code:'DRUZI', title:'Таємний Санта · Друзі', total:8, budget:'до 500 грн', date:'2026-12-27', details:'19:00, у Олі вдома', status:'open', pin:'1111', key:'demokey1', people:[
+      P(1,'Максим','Настільні ігри, хороша кава в зернах','','MAX7K2'), P(2,'Коля','Щось для велосипеда','Не люблю солодке','KOL4P9'),
+      P(3,'Оля','Свічки, книжки, теплі шкарпетки','Алергія на цитрусові','OLY8M3'), P(4,'Ірина','','','IRY2D5'), P(5,'Даня','Пазли на 1000 деталей','Алергія на горіхи','DAN6R8')] },
+    { code:'OFIS', title:'Офіс 2026', total:5, budget:'до 300 грн', date:'2026-12-20', details:'Кав’ярня ☕', status:'open', pin:'2222', key:'demokey2', people:[
+      P(1,'Андрій','Блокнот і гарна ручка','','AND3Q7'), P(2,'Софія','Чай, плед','','SOF5W2'), P(3,'Тарас','Щось смачне','Без алкоголю','TAR8E4'), P(4,'Юля','Рослинка в горщику','','YUL9R6')] } ] });
+  let db; try { db = JSON.parse(store.get(K)) } catch(e) {} if (!db || !db.games) db = seed();
   const save = () => store.set(K, JSON.stringify(db));
   const pool = ['Андрій','Софія','Тарас','Юля','Богдан','Катя','Назар','Аліна','Остап','Віра','Денис','Леся','Роман','Злата'];
-  const newCode = () => { const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do{ c=''; for(let i=0;i<6;i++) c+=a[Math.floor(Math.random()*a.length)] } while(db.people.some(p=>p.code===c)); return c; };
-  function draw(){ const to = cycle(db.people.map(p => p.id)); db.people.forEach(p => { p.to = to[p.id]; p.box = null; }); db.game.status = 'drawn'; db.game.drawnAt = new Date().toISOString(); }
-  const rec = me => { const r = db.people.find(p => p.id === me.to); return r && {name:r.name, wishes:r.wishes, avoid:r.avoid}; };
-  function state(c){ const me = c && db.people.find(p => p.code === c);
-    return { ok:true, game:{...db.game}, count:db.people.length, names:db.people.map(p=>p.name), openedBoxes:db.people.filter(p=>p.box).map(p=>p.box),
-      me: me ? { name:me.name, code:me.code, tg:!!me.tg, box:me.box||null, recipient: me.box ? rec(me) : undefined } : null }; }
-  function add(name, b = {}){ const id = db.people.reduce((m,p)=>Math.max(m,p.id),0)+1; const c = newCode();
-    db.people.push({id, name, wishes:b.wishes||'', avoid:b.avoid||'', code:c}); if (db.people.length >= db.game.total) draw(); save(); return c; }
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rnd = n => { let c = ''; for (let i = 0; i < n; i++) c += abc[Math.floor(Math.random() * abc.length)]; return c; };
+  const all = () => db.games.reduce((a, q) => a.concat(q.people), []);
+  const newCode = () => { let c; do { c = rnd(6); } while (all().some(p => p.code === c)); return c; };
+  const gm = code => db.games.find(q => q.code === code) || db.games[0];
+  const cur = () => gm(GAME);
+  function draw(g){ const to = cycle(g.people.map(p => p.id)); g.people.forEach(p => { p.to = to[p.id]; p.box = null; }); g.status = 'drawn'; g.drawnAt = new Date().toISOString(); }
+  const rec = (g, me) => { const r = g.people.find(p => p.id === me.to); return r && {name:r.name, wishes:r.wishes, avoid:r.avoid}; };
+  const pub = g => ({code:g.code, title:g.title, total:g.total, budget:g.budget, date:g.date, details:g.details, status:g.status, drawnAt:g.drawnAt});
+  function state(c, g){ g = g || cur(); const me = c && g.people.find(p => p.code === c);
+    return { ok:true, game:pub(g), count:g.people.length, names:g.people.map(p=>p.name), openedBoxes:g.people.filter(p=>p.box).map(p=>p.box),
+      me: me ? { name:me.name, code:me.code, tg:!!me.tg, box:me.box||null, recipient: me.box ? rec(g, me) : undefined } : null }; }
+  function add(g, name, b = {}){ const id = g.people.reduce((m,p)=>Math.max(m,p.id),0)+1; const c = newCode();
+    g.people.push({id, name, wishes:b.wishes||'', avoid:b.avoid||'', code:c}); if (g.people.length >= g.total) draw(g); save(); return c; }
+  const summary = g => ({code:g.code, title:g.title, total:g.total, count:g.people.length, opened:g.people.filter(p=>p.box).length, status:g.status, date:g.date, budget:g.budget});
+  const links = g => ({ bot:'https://t.me/SecretSanta2026mpbot?start=g_' + g.code, site:'https://mpedchenko.github.io/SecretSanta2026/?g=' + g.code, manage:'https://mpedchenko.github.io/SecretSanta2026/?g=' + g.code + '&org=' + g.key, organizer:'https://t.me/SecretSanta2026mpbot?start=a_' + g.code + '_' + g.key });
+  function admin(b){ const g = db.games.find(q => q.code === (adminG || GAME)); if (!g) return {ok:false, error:'no_game'};
+    const master = b.pin === '1234', okKey = b.key && b.key === g.key;
+    if (!master && !okKey && (!b.pin || b.pin !== g.pin)) return {ok:false, error:'Невірний PIN'};
+    const P = g.people;
+    if (b.op === 'save') { const t = Math.floor(+b.total); if (!(t >= 3)) return {ok:false,error:'Мінімум 3 учасники'}; if (t < P.length) return {ok:false,error:'Вже зареєстровано '+P.length};
+      Object.assign(g, {title:b.title||'Таємний Санта', total:t, budget:b.budget, date:b.date, details:b.details}); if (g.status==='open' && P.length >= t) draw(g); }
+    if (b.op === 'draw') { if (P.length < 3) return {ok:false,error:'Потрібно хоча б 3 учасники'}; if (g.status==='drawn') return {ok:false,error:'Жеребкування вже було'}; g.total = P.length; draw(g); }
+    if (b.op === 'remove') { if (g.status==='drawn') return {ok:false,error:'Після жеребкування видаляти не можна'}; g.people = P.filter(p => String(p.id) !== String(b.id)); }
+    if (b.op === 'reset') { g.people = []; g.status = 'open'; }
+    save();
+    return {ok:true, master, key:g.key, game:{...pub(g), pin:g.pin}, links:links(g), people:g.people.map(p=>({id:p.id,name:p.name,tg:!!p.tg,opened:!!p.box})),
+      report: g.status==='drawn' ? {...reportOf(g.people), drawnAt:g.drawnAt} : null}; }
   return {
     state: async c => state(c),
-    register: async b => { const n = String(b.name||'').trim().slice(0,40);
-      if (!db.game.total) return {ok:false,error:'Організатор ще не відкрив реєстрацію'};
-      if (db.game.status !== 'open') return {ok:false,error:'Реєстрацію вже закрито'};
+    register: async b => { const g = cur(), n = String(b.name||'').trim().slice(0,40);
+      if (!g.total) return {ok:false,error:'Організатор ще не відкрив реєстрацію'};
+      if (g.status !== 'open') return {ok:false,error:'Реєстрацію вже закрито'};
       if (n.length < 2) return {ok:false,error:"Вкажи ім'я"};
-      if (db.people.length >= db.game.total) return {ok:false,error:'Усі місця вже зайняті'};
-      if (db.people.some(p => p.name.toLowerCase() === n.toLowerCase())) return {ok:false,error:"Таке ім'я вже є у списку — додай прізвище або першу літеру"};
-      const c = add(n, b); return {ok:true, code:c, state:state(c)}; },
-    open: async (c, box) => { const me = db.people.find(p => p.code === c); if (db.game.status!=='drawn' || !me) return {ok:false,error:'Не знайшли твій код'};
-      if (!me.box) { if (db.people.some(p => p.box === box)) return {ok:false,error:'taken'}; me.box = box; save(); }
-      return {ok:true, box:me.box, recipient:rec(me), state:state(c)}; },
-    admin: async b => { if (b.pin !== '1234') return {ok:false,error:'Невірний PIN (у демо — 1234)'};
-      const P = db.people;
-      if (b.op === 'save') { const t = Math.floor(+b.total); if (!(t >= 3)) return {ok:false,error:'Мінімум 3 учасники'}; if (t < P.length) return {ok:false,error:'Вже зареєстровано '+P.length};
-        Object.assign(db.game, {title:b.title||'Таємний Санта', total:t, budget:b.budget, date:b.date, details:b.details}); if (db.game.status==='open' && P.length >= t) draw(); }
-      if (b.op === 'draw') { if (P.length < 3) return {ok:false,error:'Потрібно хоча б 3 учасники'}; if (db.game.status==='drawn') return {ok:false,error:'Жеребкування вже було'}; db.game.total = P.length; draw(); }
-      if (b.op === 'remove') { if (db.game.status==='drawn') return {ok:false,error:'Після жеребкування видаляти не можна'}; db.people = P.filter(p => String(p.id) !== String(b.id)); }
-      if (b.op === 'reset') { db.people = []; db.game.status = 'open'; }
-      save(); return {ok:true, game:db.game, people:db.people.map(p=>({id:p.id,name:p.name,tg:!!p.tg,opened:!!p.box})), report: db.game.status==='drawn' ? {...reportOf(db.people), drawnAt:db.game.drawnAt} : null}; },
-    addOne(){ if (db.game.status!=='open') return toast('Жеребкування вже відбулося'); const n = pool.find(x => !db.people.some(p=>p.name===x)) || 'Гість '+(db.people.length+1); add(n, {wishes:'Щось затишне для дому'}); },
-    fill(){ if (db.game.status!=='open') return toast('Жеребкування вже відбулося'); while (db.game.status==='open') this.addOne(); },
-    tg(c){ const me = db.people.find(p=>p.code===c); if (me) { me.tg = true; save(); } },
-    reset(){ db = seed(); save(); },
-    list(){ return db.people.map(p => ({name:p.name, code:p.code})); }
+      if (g.people.length >= g.total) return {ok:false,error:'Усі місця вже зайняті'};
+      if (g.people.some(p => p.name.toLowerCase() === n.toLowerCase())) return {ok:false,error:"Таке ім'я вже є у списку — додай прізвище або першу літеру"};
+      const c = add(g, n, b); return {ok:true, code:c, state:state(c, g)}; },
+    open: async (c, box) => { const g = cur(), me = g.people.find(p => p.code === c); if (g.status!=='drawn' || !me) return {ok:false,error:'Не знайшли твій код'};
+      if (!me.box) { if (g.people.some(p => p.box === box)) return {ok:false,error:'taken'}; me.box = box; save(); }
+      return {ok:true, box:me.box, recipient:rec(g, me), state:state(c, g)}; },
+    admin: async b => admin(b),
+    games: async pin => { if (pin === '1234') return {ok:true, master:true, games:db.games.map(summary)};
+      const g = db.games.find(q => q.pin === pin); return g ? {ok:true, master:false, games:[summary(g)]} : {ok:false, error:'Невірний PIN (у демо головний PIN — 1234)'}; },
+    create: async b => { if (!/^\d{4,8}$/.test(String(b.newPin || ''))) return {ok:false, error:'Придумай PIN організатора — 4–8 цифр'};
+      const title = String(b.title||'').trim(); if (title.length < 2) return {ok:false, error:'Вкажи назву гри'};
+      const t = Math.floor(+b.total); if (!(t >= 3)) return {ok:false, error:'Мінімум 3 учасники'};
+      let code; do { code = rnd(5); } while (db.games.some(q => q.code === code));
+      const g = {code, title, total:t, budget:b.budget||'', date:b.date||'', details:b.details||'', status:'open', pin:String(b.newPin), key:rnd(10).toLowerCase(), people:[]};
+      db.games.push(g); save(); adminG = code; return admin({key:g.key, op:'get'}); },
+    addOne(){ const g = cur(); if (g.status!=='open') return toast('Жеребкування вже відбулося'); const n = pool.find(x => !all().some(p=>p.name===x) && !g.people.some(p=>p.name===x)) || 'Гість '+(g.people.length+1); add(g, n, {wishes:'Щось затишне'}); },
+    fill(){ const g = cur(); if (g.status!=='open') return toast('Жеребкування вже відбулося'); while (g.status==='open') this.addOne(); },
+    tg(c){ const me = cur().people.find(p=>p.code===c); if (me) { me.tg = true; save(); } },
+    reset(){ db = seed(); save(); store.set(MYG, null); this.seedMine(); },
+    seedMine(){ if (!myGames().length) db.games.slice().reverse().forEach(q => rememberGame(q.code, q.title, q.key)); },
+    list(){ return cur().people.map(p => ({name:p.name, code:p.code})); }
   };
 })();
 
+if (DEMO) mock.seedMine();
 /* ================== API ================== */
 /* запит з обмеженням часу: якщо таблиця не відповідає 15 с — показуємо причину замість вічного «Завантажуємо…» */
 function fx(url, opts){ return new Promise((ok, fail) => {
@@ -469,7 +517,9 @@ const api = {
   register: b => DEMO ? mock.register(b) : api.post({ action:'register', g: GAME, tg: TG, ...b }),
   link: c => api.post({ action:'link', g: GAME, t:c, tg: TG }),
   open: (c, box) => DEMO ? mock.open(c, box) : api.post({ action:'open', g: GAME, t:c, box }),
-  admin: b => DEMO ? mock.admin(b) : api.post({ action:'admin', g: GAME, ...b })
+  admin: b => DEMO ? mock.admin({key: adminKey, ...b}) : api.post({ action:'admin', g: adminG || GAME, key: adminKey, ...b }),
+  games: pin => DEMO ? mock.games(pin) : api.post({ action:'games', pin }),
+  create: b => DEMO ? mock.create(b) : api.post({ action:'create', ...b })
 };
 
 let heroDone = () => { if (window.__finishHero) window.__finishHero(); };
@@ -565,8 +615,8 @@ new IntersectionObserver(([e]) => $('#stat').classList.toggle('on', !e.isInterse
 /* ================== RENDER ================== */
 /* збережені дані: при повторному відкритті сайт показує їх одразу, а свіжі підтягує у фоні */
 const CACHE = 'santa_cache_v1';
-function readCache(){ try { const c = JSON.parse(store.get(CACHE) || 'null'); if (c && c.code === (code || '') && Date.now() - c.t < 3 * 864e5 && c.S && c.S.game) return c.S; } catch(e) {} return null; }
-function saveCache(st){ if (!DEMO && st && st.ok) store.set(CACHE, JSON.stringify({ t: Date.now(), code: code || '', S: st })); }
+function readCache(){ try { const c = JSON.parse(store.get(CACHE) || 'null'); if (c && c.code === (code || '') && (c.g || '') === (GAME || '') && Date.now() - c.t < 3 * 864e5 && c.S && c.S.game) return c.S; } catch(e) {} return null; }
+function saveCache(st){ if (!DEMO && st && st.ok) store.set(CACHE, JSON.stringify({ t: Date.now(), code: code || '', g: (st.game && st.game.code) || GAME || '', S: st })); }
 function slowNote(on, text){ let el = $('#slowNote');
   if (!on) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'slowNote'; el.className = 'slow'; document.body.appendChild(el); }
@@ -582,6 +632,7 @@ let loading = false;
 async function load(){
   if (loading) return; loading = true;
   const st = $('#stage');
+  if (!GAME && !code) { loading = false; S = null; st.innerHTML = landingView(); bindLanding(); return; }
   if (!S) { const c = readCache();
     if (c) { S = c; try { render(); } catch(e) {} }                       // показуємо збережене одразу
     else if (!code) { S = { pending: true, ok: true, game: { total: 0, status: 'open' }, count: 0, names: [], openedBoxes: [], me: null }; render(); } // анкету — одразу
@@ -599,15 +650,16 @@ async function load(){
     const rb = $('#retry'); if (rb) rb.onclick = load;
     return;
   }
-  if (fresh.error === 'no_game') { S = null; st.innerHTML = `<div class="empty-state"><h2>Привіт, Санто!</h2><p>Щоб приєднатися до гри, відкрий посилання, яке надіслав організатор твоєї компанії.</p></div>`; return; }
+  if (fresh.error === 'no_game') { S = null; if (!code) { GAME = ''; store.set('santa_game', null); } st.innerHTML = landingView(true); bindLanding(); return; }
   if (!fresh.ok || !fresh.game) { st.innerHTML = `<div class="empty-state"><h2>Таблиця відповіла з помилкою</h2><p style="font-size:14px">${esc(fresh.error || 'невідома помилка')}</p></div>`; return; }
-  if (fresh.game.code && !DEMO && fresh.game.code !== GAME) { GAME = fresh.game.code; store.set('santa_game', GAME); KEY = KEY_OF(GAME); if (code) store.set(KEY, code); }
+  if (fresh.game.code && fresh.game.code !== GAME) { GAME = fresh.game.code; if (!DEMO) store.set('santa_game', GAME); KEY = KEY_OF(GAME); if (code) store.set(KEY, code); }
   if (code && !fresh.me) { code = null; store.set(KEY, null); }
   if (!DEMO && TG && fresh.me && !fresh.me.tg) { try { const r = await api.link(code); if (r && r.ok) fresh = r.state; } catch(e) {} }
   S = fresh; saveCache(S);
   try { render(); } catch(e) { st.innerHTML = `<div class="empty-state"><h2>Щось пішло не так</h2><p>Онови сторінку. Якщо не допоможе — відкрий посилання в браузері Safari або Chrome.</p><p style="font-size:12px;opacity:.5">${esc(e && e.message)}</p></div>`; }
 }
 function render(){
+  if (!S || !S.game) return;
   const g = S.game, st = $('#stage');
   if (S.pending) { $('#stat').innerHTML = ''; if (!$('#reg')) { st.innerHTML = regView(); bindReg(); } return; }
   $('#stat').innerHTML = g.total ? '<svg viewBox="0 0 24 24"><use href="#st"/></svg>' + (g.status === 'drawn' ? `Відкрито <b>${S.openedBoxes.length}</b> з ${S.count}` : `Учасників <b>${S.count}</b> з ${g.total}`) : '';
@@ -831,11 +883,31 @@ function bindCheck(data){
 }
 function adminView(data, msg){
   if (!data) return `<div class="modal adm"><button class="x" type="button" data-close aria-label="Закрити">×</button><h3>Для організатора</h3>
-    <p style="color:var(--muted);margin:0">Введи PIN, щоб налаштувати гру.${DEMO ? ' У демо PIN — 1234.' : ''}</p>
-    <form id="pinF"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off"></label><div class="acts"><button class="btn small" type="submit">Увійти</button></div><p class="status" id="aMsg">${esc(msg || '')}</p></form></div>`;
-  const g = data.game, P = data.people, open = (g.status || 'open') === 'open';
-  return `<div class="modal adm"><button class="x" type="button" data-close aria-label="Закрити">×</button><h3>Налаштування гри</h3>
+    ${GAME ? `<p style="color:var(--muted);margin:0">Введи PIN організатора цієї гри.${DEMO ? ' У демо PIN гри «Офіс» — 2222, «Друзі» — 1111.' : ''}</p>
+    <form id="pinF"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off"></label><div class="acts"><button class="btn small" type="submit">Увійти</button><button class="btn small ghost" type="button" id="toCreate">Створити іншу гру</button></div><p class="status" id="aMsg">${esc(msg || '')}</p></form>`
+    : `<p style="color:var(--muted);margin:0">Увійди у свою гру: код гри є в посиланні для учасників (після <b>g=</b>).${DEMO ? ' У демо: код OFIS, PIN 2222.' : ''}</p>
+    <form id="pinF"><div class="row2"><label>Код гри<input name="gc" autocomplete="off" autocapitalize="characters" maxlength="12"></label>
+      <label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off"></label></div>
+      <div class="acts"><button class="btn small" type="submit">Увійти</button><button class="btn small ghost" type="button" id="toCreate">Створити нову гру</button></div>
+      <p class="status" id="aMsg">${esc(msg || '')}</p></form>`}</div>`;
+  if (data.games) return gamesView(data, msg);
+  const g = data.game, P = data.people, open = (g.status || 'open') === 'open', L = data.links;
+  return `<div class="modal adm"><button class="x" type="button" data-close aria-label="Закрити">×</button>
+    ${adminMaster ? '<button class="back" type="button" id="aBack">‹ Усі ігри</button>' : ''}<h3>${esc(g.title || 'Налаштування гри')}</h3>
     <p style="color:var(--muted);margin:0">${open ? `Реєстрація відкрита · ${P.length} з ${g.total || '—'}` : 'Жеребкування відбулося'}</p>
+    ${L ? `<div class="links"><span class="stp">Крок 1</span><h4>Надішли це посилання учасникам</h4>
+      <p>Встав його в чат своєї компанії. Кожен відкриє його, натисне «Старт» у боті й заповнить анкету.</p>
+      <div class="lnk"><input readonly value="${esc(L.bot)}"><button class="btn small" type="button" data-copy="${esc(L.bot)}">Копіювати</button></div>
+      ${navigator.share ? `<button class="btn small ghost" type="button" id="aShare" style="margin-top:10px">Поділитися…</button>` : ''}
+      <details class="more"><summary>Хтось без Telegram?</summary><p>Дай йому посилання на сайт гри — анкета та сама, але сповіщень не буде, тож заходити доведеться самому.</p>
+        <div class="lnk"><input readonly value="${esc(L.site)}"><button class="btn small ghost" type="button" data-copy="${esc(L.site)}">Копіювати</button></div></details></div>
+    <div class="links" style="background:rgba(0,0,0,.2)"><span class="stp">Крок 2</span><h4>Збережи доступ до гри</h4>
+      <p>Натисни кнопку — бот збереже гру, і керування завжди буде під рукою в Telegram (кнопка «⚙️ Керувати грою»).</p>
+      ${L.organizer ? `<a class="btn small" href="${esc(L.organizer)}" target="_blank" rel="noopener">💾 Зберегти доступ у Telegram</a>` : ''}
+      <p style="margin:12px 0 0">Або запам'ятай: <b style="color:var(--ink)">код гри ${esc(g.code)}</b>${g.pin ? ` і <b style="color:var(--ink)">PIN ${esc(g.pin)}</b>` : ' і свій PIN'}. З ними можна зайти з будь-якого телефона: внизу сайту «Для організатора».</p>
+      <button class="btn small ghost" type="button" id="aEnter" style="margin-top:12px">Я теж беру участь — до анкети</button></div>` : ''}
+    ${faqView()}
+    <h4 class="sec">Налаштування</h4>
     <form id="setF"><label>Назва<input name="title" value="${esc(g.title || 'Таємний Санта')}" maxlength="60"></label>
       <div class="row2"><label>Скільки буде учасників<input name="total" type="number" min="3" max="60" value="${esc(g.total || '')}" required ${open ? '' : 'disabled'}></label>
       <label>Бюджет подарунка<input name="budget" value="${esc(g.budget || '')}" placeholder="до 500 грн" maxlength="40"></label></div>
@@ -844,7 +916,7 @@ function adminView(data, msg){
       <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">За 2 дні до цієї дати бот нагадає всім про подарунок.</p>
       <div class="acts"><button class="btn small" type="submit">Зберегти</button>
       ${open && P.length >= 3 ? `<button class="btn small ghost" type="button" id="aDraw">Розіграти зараз (${P.length})</button>` : ''}
-      ${!DEMO ? `<button class="btn small ghost" type="button" id="aNotify">Надіслати в Telegram ще раз</button>` : ''}
+      ${!DEMO && !open ? `<button class="btn small ghost" type="button" id="aNotify">🔔 Нагадати всім у Telegram</button><p class="why">Хто ще не відкрив коробочку — отримає запрошення її обрати. Хто вже відкрив — нагадування з кнопкою, щоб знову подивитися свій листочок.</p>` : ''}
       <button class="btn small ghost" type="button" id="aReset">Скинути гру</button></div></form>
     <p class="status" id="aMsg">${esc(msg || '')}</p>
     ${open ? '' : checkView(g, data.report)}
@@ -852,19 +924,95 @@ function adminView(data, msg){
     ${P.map(p => `<tr><td>${esc(p.name)}</td><td class="c">${p.tg ? '✓' : '—'}</td><td class="c">${p.opened ? 'відкрита' : '—'}</td>${open ? `<td><button class="rm" type="button" data-rm="${esc(p.id)}" aria-label="Видалити ${esc(p.name)}">×</button></td>` : ''}</tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted)">Поки нікого</td></tr>'}
     </tbody></table></div>`;
 }
+function landingView(missing){ const mine = myGames();
+  return `<div class="land">
+    ${missing ? '<p class="err" style="color:#ffb3b3;margin:0 0 14px">Такої гри не знайшли — перевір посилання від організатора.</p>' : ''}
+    <h2>Таємний Санта для твоєї компанії</h2>
+    <p class="lead">Створи гру за хвилину й надішли друзям посилання. Кожен заповнить анкету, а щойно зберуться всі — сайт сам розподілить пари, і кожен відкриє коробочку з ім'ям свого щасливчика. Ніхто, навіть організатор, не знає, хто кому дарує.</p>
+    <div class="acts" style="margin-top:22px"><button class="btn" type="button" id="newGame">Створити свою гру</button></div>
+    <p class="hint2">Маєш посилання від організатора? Просто відкрий його — і потрапиш у свою гру.</p>
+    ${mine.length ? `<h4 class="sec">Мої ігри на цьому пристрої</h4><div class="games">${mine.map(q => `<button class="gcard" type="button" data-mine="${esc(q.code)}"><span><b>${esc(q.title)}</b><small>керувати грою</small></span><span class="go">›</span></button>`).join('')}</div>` : ''}
+  </div>`; }
+function bindLanding(){ const n = $('#newGame'); if (n) n.onclick = () => openCreate();
+  document.querySelectorAll('[data-mine]').forEach(b => b.onclick = () => openMine(b.dataset.mine)); }
+async function openMine(gc){ const q = myGames().find(x => x.code === gc); if (!q) return;
+  adminG = q.code; adminKey = q.key; adminPin = ''; const r = await adminCall('get');
+  if (!r.ok) { adminKey = ''; return openAdmin(null, r.error); } openAdmin(r); }
+const FAQ = [
+  ['Як учасники потрапляють у гру?', 'Надішли їм посилання з кроку 1. Людина відкриває його → Telegram відкриває бота → тисне «Старт» → бот вітає й дає кнопку «Зареєструватися» → коротка анкета. Бот один для всіх ігор, а посилання в кожної гри своє — тому кожен потрапляє саме у твою гру.'],
+  ['Як повернутися до керування грою?', 'Три способи: 1) у Telegram — кнопка «⚙️ Керувати грою» в чаті з ботом (якщо зберіг доступ на кроці 2); 2) на цьому ж телефоні — головна сторінка сайту → «Мої ігри»; 3) з будь-якого телефона — внизу сайту «Для організатора» → код гри і PIN.'],
+  ['Забув(-ла) PIN або код гри', 'Якщо зберіг(-ла) доступ у Telegram — відкрий бота й натисни «⚙️ Керувати грою»: PIN не знадобиться, а всередині видно і код гри, і PIN. Якщо ні — напиши в техпідтримку й вкажи назву гри.'],
+  ['Коли відбудеться жеребкування?', 'Автоматично, щойно зареєструється стільки людей, скільки ти вказав(-ла). Якщо хтось так і не зареєструвався — натисни «Розіграти зараз» серед тих, хто вже є (мінімум 3).'],
+  ['Чи побачу я, хто кому дарує?', 'Ні. Пари розподіляє сайт випадково й зберігає зашифрованими — їх не бачить ніхто, навіть організатор. Ти бачиш лише звіт: що в кожного є пара і ніхто не дарує сам собі.'],
+  ['Помилився(-лась) з кількістю або хтось передумав', 'До жеребкування можна змінити кількість учасників і видалити людину (× у списку внизу). Після жеребкування — тільки «Скинути гру» і зареєструватися заново.'],
+  ['Що отримають учасники в Telegram?', 'Підтвердження реєстрації, повідомлення, коли всі зберуться («час відкривати коробочку»), і нагадування за 2 дні до дати обміну. Ще можна нагадати всім вручну кнопкою «Нагадати всім у Telegram».'],
+  ['Я теж хочу грати', 'Натисни «Я теж беру участь» і заповни анкету, як усі. Організатор — такий самий учасник: свого листочка ти не знаєш заздалегідь.']
+];
+function faqView(){ return `<h4 class="sec">Часті питання</h4><div class="faq">${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
+  <p class="why" style="margin-top:12px">Не знайшов(-ла) відповіді? <a href="https://t.me/Mpedchenko" target="_blank" rel="noopener" style="color:var(--gold)">Напиши в техпідтримку</a></p></div>`; }
+function createView(msg){
+  return `<div class="modal adm"><button class="x" type="button" data-close aria-label="Закрити">×</button><h3>Нова гра</h3>
+    <p style="color:var(--muted);margin:0">Заповни кілька полів — і отримаєш посилання для учасників.</p>
+    <form id="newF"><label>Назва гри<input name="title" maxlength="60" placeholder="Таємний Санта · Офіс" required></label>
+      <div class="row2"><label>Скільки буде учасників<input name="total" type="number" min="3" max="60" required></label>
+      <label>Бюджет подарунка<input name="budget" placeholder="до 500 грн" maxlength="40"></label></div>
+      <div class="row2"><label>Дата обміну<input name="date" type="date"></label>
+      <label>Де і коли (необов'язково)<input name="details" placeholder="18:00, офіс" maxlength="80"></label></div>
+      <label>Придумай PIN організатора (4–8 цифр)<input name="newPin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required autocomplete="off"></label>
+      <p class="why" style="margin-top:6px">З ним ти зможеш керувати грою з будь-якого телефона. Запам'ятай його.</p>
+      <div class="acts"><button class="btn small" type="submit">Створити гру</button></div></form>
+    <p class="status" id="aMsg">${esc(msg || '')}</p>${faqView()}</div>`; }
+function openCreate(msg){ ov.innerHTML = createView(msg); ov.classList.add('on');
+  ov.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeOv());
+  const nf = $('#newF'); nf.onsubmit = async e => { e.preventDefault(); $('#aMsg').textContent = 'Створюю гру…';
+    let r; try { r = await api.create({title:nf.title.value, total:nf.total.value, budget:nf.budget.value, date:nf.date.value, details:nf.details.value, newPin:nf.newPin.value}); } catch(e) { r = {ok:false, error:'Немає зв\'язку з таблицею, спробуй ще раз'}; }
+    if (!r.ok) { $('#aMsg').textContent = r.error; return; }
+    adminG = r.game.code; adminKey = r.key || ''; adminPin = ''; rememberGame(r.game.code, r.game.title, adminKey);
+    openAdmin(r, 'Гру створено! Скопіюй посилання для учасників і надішли їм'); }; }
+function gamesView(data, msg){
+  const st = q => q.status === 'drawn' ? `розіграно · відкрили ${q.opened} з ${q.count}` : `реєстрація · ${q.count} з ${q.total || '—'}`;
+  return `<div class="modal adm"><button class="x" type="button" data-close aria-label="Закрити">×</button><h3>Усі ігри</h3>
+    <p style="color:var(--muted);margin:0">Доступ техпідтримки: тут видно всі ігри, щоб допомогти організатору.</p>
+    <div class="games">${data.games.map(q => `<button class="gcard" type="button" data-game="${esc(q.code)}"><span><b>${esc(q.title)}</b><small>${st(q)}${q.date ? ' · обмін ' + esc(fmtDate(q.date)) : ''}</small></span><span class="go">›</span></button>`).join('') || '<p style="color:var(--muted)">Поки жодної гри</p>'}</div>
+
+    <p class="status" id="aMsg">${esc(msg || '')}</p></div>`;
+}
+async function openGames(msg){ let r; try { r = await api.games(adminPin); } catch(e) { r = {ok:false, error:'Немає зв\'язку з таблицею'}; }
+  if (!r.ok) return openAdmin(null, r.error);
+  adminMaster = !!r.master;
+  if (!r.master) { adminG = r.games[0].code; const d = await adminCall('get'); return openAdmin(d.ok ? d : null, d.ok ? msg : d.error); }
+  adminG = ''; openAdmin(r, msg); }
+async function copyText(t){ try { await navigator.clipboard.writeText(t); toast('Скопійовано'); } catch(e) { toast('Виділи посилання і скопіюй вручну'); } }
 async function adminCall(op, extra = {}){ try { return await api.admin({pin:adminPin, op, ...extra}); } catch(e) { return {ok:false, error:'Немає зв\'язку з таблицею. Перевір розгортання Apps Script: доступ «Усі», нова версія.'}; } }
 function openAdmin(data, msg){ ov.innerHTML = adminView(data, msg); ov.classList.add('on');
   ov.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { closeOv(); setTimeout(load, 450); });
-  const pf = $('#pinF'); if (pf) { pf.pin.focus(); pf.onsubmit = async e => { e.preventDefault(); adminPin = pf.pin.value; const r = await adminCall('get'); if (!r.ok) { adminPin = ''; $('#aMsg').textContent = r.error; return; } openAdmin(r); }; return; }
+  const pf = $('#pinF'); if (pf) { (pf.gc && !pf.gc.value ? pf.gc : pf.pin).focus();
+    const tc = $('#toCreate'); if (tc) tc.onclick = () => openCreate();
+    pf.onsubmit = async e => { e.preventDefault(); $('#aMsg').textContent = 'Секунду…'; adminPin = pf.pin.value; adminKey = '';
+      const gc = pf.gc ? pf.gc.value.trim().toUpperCase() : GAME;
+      if (!gc) { let r; try { r = await api.games(adminPin); } catch(e) { r = {ok:false, error:'Немає зв\'язку з таблицею'}; }   // техпідтримка
+        if (!r.ok || !r.master) { adminPin = ''; $('#aMsg').textContent = 'Вкажи код гри'; return; } return openGames(); }
+      adminG = gc; const r = await adminCall('get');
+      if (!r.ok) { adminPin = ''; $('#aMsg').textContent = r.error === 'no_game' ? 'Гри з таким кодом немає' : r.error; return; }
+      rememberGame(r.game.code, r.game.title, r.key); openAdmin(r); }; return; }
+  ov.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy));
+  ov.querySelectorAll('.lnk input').forEach(i => i.onfocus = () => i.select());
+  const sh = $('#aShare'); if (sh && data && data.links) sh.onclick = () => navigator.share({title: data.game.title, text: '🎅 Таємний Санта «' + data.game.title + '»! Тисни посилання, потім «Старт» у боті й заповни анкету:', url: data.links.bot}).catch(() => {});
+  const bk = $('#aBack'); if (bk) bk.onclick = () => openGames();
+  const en = $('#aEnter'); if (en) en.onclick = () => { GAME = adminG || data.game.code; if (!DEMO) store.set('santa_game', GAME); KEY = KEY_OF(GAME); code = store.get(KEY); closeOv(); setTimeout(() => { load(); $('#app').scrollIntoView(); toast('Ти в грі «' + data.game.title + '»'); }, 450); };
+  if (data.games) {
+    ov.querySelectorAll('[data-game]').forEach(b => b.onclick = async () => { adminG = b.dataset.game; $('#aMsg').textContent = 'Секунду…'; const r = await adminCall('get'); if (!r.ok) { $('#aMsg').textContent = r.error; return; } openAdmin(r); });
+    return; }
   const sf = $('#setF'), go = async (op, extra, okMsg) => { $('#aMsg').textContent = 'Секунду…'; const r = await adminCall(op, extra); if (!r.ok) { $('#aMsg').textContent = r.error; return; } openAdmin(r, okMsg); };
   sf.onsubmit = e => { e.preventDefault(); go('save', {title:sf.title.value, total:sf.total.value || data.game.total, budget:sf.budget.value, date:sf.date.value, details:sf.details.value}, 'Збережено'); };
   const d = $('#aDraw'); if (d) d.onclick = () => go('draw', {}, 'Готово! Пари розподілено, сповіщення надіслано');
-  const nt = $('#aNotify'); if (nt) nt.onclick = () => go('notify', {}, 'Надіслано всім, хто підключив Telegram');
+  const nt = $('#aNotify'); if (nt) nt.onclick = () => { if (nt.dataset.sure) go('notify', {}, 'Нагадування надіслано всім, хто підключив Telegram'); else { nt.dataset.sure = 1; nt.textContent = 'Надіслати всім? Натисни ще раз'; } };
   const rs = $('#aReset'); rs.onclick = () => { if (rs.dataset.sure) go('reset', {}, 'Гру скинуто'); else { rs.dataset.sure = 1; rs.textContent = 'Точно? Натисни ще раз'; } };
   bindCheck(data);
   ov.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => go('remove', {id:b.dataset.rm}, 'Учасника видалено'));
 }
-$('#orgBtn').onclick = () => adminPin ? adminCall('get').then(r => openAdmin(r.ok ? r : null)) : openAdmin(null);
+$('#orgBtn').onclick = () => (adminPin || adminKey) && (adminG || GAME) ? adminCall('get').then(r => openAdmin(r.ok ? r : null)) : adminMaster ? openGames() : openAdmin(null);
+if (ORG && GAME) { heroDone(); adminG = GAME; adminKey = ORG; adminCall('get').then(r => { if (r.ok) { rememberGame(r.game.code, r.game.title, r.key || ORG); openAdmin(r); } else { adminKey = ''; openAdmin(null, 'Посилання організатора застаріло — увійди з PIN'); } }); }
 if (/[?&]admin\b/.test(location.search)) { heroDone(); openAdmin(null); }
 
 /* ---- demo bar ---- */
